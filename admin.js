@@ -990,6 +990,13 @@ async function loadQuestions() {
 
     allQuestions = sortQuestionsByOrder(allQuestions);
 
+    if (!editingQuestionId) {
+      setValue(
+        "newPosition",
+        String(allQuestions.length + 1)
+      );
+    }
+
     const loadedQuestionIds = new Set(
       allQuestions.map(question => question.id)
     );
@@ -1194,6 +1201,9 @@ function createQuestionRow(question) {
       ? ["A", "B", "C", "D"][correctIndex] || "-"
       : "-";
 
+  const needsAdminReview =
+    question.adminReviewFlagged === true;
+
   return `
     <tr>
 
@@ -1204,6 +1214,12 @@ function createQuestionRow(question) {
           aria-label="Select question"
           ${selectedQuestionIds.has(question.id) ? "checked" : ""}
         >
+      </td>
+
+      <td>
+        ${allQuestions.findIndex(
+          item => item.id === question.id
+        ) + 1}
       </td>
 
       <td>
@@ -1220,6 +1236,16 @@ function createQuestionRow(question) {
 
       <td>
         ${subject}
+      </td>
+
+      <td>
+        ${
+          needsAdminReview
+            ? `<span class="correct-badge review-badge">
+                 ⚑ Needs Review
+               </span>`
+            : "-"
+        }
       </td>
 
       <td>
@@ -1677,6 +1703,13 @@ async function handleQuestionSubmit(event) {
       "newExplanation"
     )?.value.trim() || "";
 
+  const position =
+    Number(
+      document.getElementById(
+        "newPosition"
+      )?.value
+    );
+
 
   if (
     !category ||
@@ -1690,6 +1723,20 @@ async function handleQuestionSubmit(event) {
     showToast(
       "Missing Information",
       "Please complete all required fields.",
+      "error"
+    );
+
+    return;
+  }
+
+  if (
+    !Number.isInteger(position) ||
+    position < 1
+  ) {
+
+    showToast(
+      "Invalid Serial Number",
+      "Serial number must be a positive whole number.",
       "error"
     );
 
@@ -1770,6 +1817,15 @@ async function handleQuestionSubmit(event) {
 
     explanation,
 
+    adminReviewFlagged:
+      false,
+
+    adminReviewResolvedAt:
+      firebase.firestore.FieldValue.serverTimestamp(),
+
+    adminReviewResolvedBy:
+      currentAdmin.uid,
+
     updatedAt:
       firebase.firestore.FieldValue.serverTimestamp(),
 
@@ -1783,10 +1839,11 @@ async function handleQuestionSubmit(event) {
 
     if (editingQuestionId) {
 
-      await db
-        .collection("questions")
-        .doc(editingQuestionId)
-        .update(questionData);
+      await moveQuestionAndUpdateOrders(
+        editingQuestionId,
+        position,
+        questionData
+      );
 
       showToast(
         "Question Updated",
@@ -1799,15 +1856,13 @@ async function handleQuestionSubmit(event) {
       questionData.createdAt =
         firebase.firestore.FieldValue.serverTimestamp();
 
-      questionData.order =
-        getNextQuestionOrder();
-
       questionData.createdBy =
         currentAdmin.uid;
 
-      await db
-        .collection("questions")
-        .add(questionData);
+      await insertQuestionAndUpdateOrders(
+        position,
+        questionData
+      );
 
       showToast(
         "Question Added",
@@ -1918,6 +1973,20 @@ function editQuestion(questionId) {
   setValue(
     "newExplanation",
     question.explanation || ""
+  );
+
+  const currentPosition =
+    allQuestions.findIndex(
+      item => item.id === questionId
+    ) + 1;
+
+  setValue(
+    "newPosition",
+    String(
+      currentPosition > 0
+        ? currentPosition
+        : 1
+    )
   );
 
 
@@ -2151,6 +2220,13 @@ function clearQuestionForm() {
   }
 
   editingQuestionId = null;
+
+  setValue(
+    "newPosition",
+    String(
+      allQuestions.length + 1
+    )
+  );
 
   const heading =
     document.querySelector(
@@ -4156,6 +4232,127 @@ function getNextQuestionOrder() {
 
   return highestExistingOrder + 1;
 
+}
+
+
+async function commitQuestionOrderBatches(entries) {
+
+  const batchSize = 450;
+
+  for (let start = 0; start < entries.length; start += batchSize) {
+
+    const batch = db.batch();
+
+    entries
+      .slice(start, start + batchSize)
+      .forEach(entry => {
+        if (entry.create) {
+          batch.set(entry.ref, entry.data);
+        } else {
+          batch.update(entry.ref, entry.data);
+        }
+      });
+
+    await batch.commit();
+  }
+}
+
+
+async function insertQuestionAndUpdateOrders(position, questionData) {
+
+  const orderedQuestions =
+    sortQuestionsByOrder(allQuestions);
+
+  const newPosition =
+    Math.min(
+      position,
+      orderedQuestions.length + 1
+    );
+
+  const newQuestionRef =
+    db.collection("questions").doc();
+
+  questionData.order = newPosition;
+
+  const finalQuestions =
+    [...orderedQuestions];
+
+  finalQuestions.splice(
+    newPosition - 1,
+    0,
+    { id: newQuestionRef.id, ...questionData }
+  );
+
+  const entries = [{
+    create: true,
+    ref: newQuestionRef,
+    data: questionData
+  }];
+
+  finalQuestions.forEach((question, index) => {
+
+    const ref =
+      db.collection("questions").doc(question.id);
+
+    if (question.id !== newQuestionRef.id) {
+      entries.push({
+        ref,
+        data: { order: index + 1 }
+      });
+    }
+  });
+
+  await commitQuestionOrderBatches(entries);
+}
+
+
+async function moveQuestionAndUpdateOrders(questionId, position, questionData) {
+
+  const orderedQuestions =
+    sortQuestionsByOrder(allQuestions);
+
+  const currentIndex =
+    orderedQuestions.findIndex(
+      question => question.id === questionId
+    );
+
+  if (currentIndex === -1) {
+    throw new Error("Question could not be found.");
+  }
+
+  const movedQuestion =
+    orderedQuestions.splice(currentIndex, 1)[0];
+
+  const newPosition =
+    Math.min(
+      position,
+      orderedQuestions.length + 1
+    );
+
+  orderedQuestions.splice(
+    newPosition - 1,
+    0,
+    movedQuestion
+  );
+
+  const entries = [{
+    ref: db.collection("questions").doc(questionId),
+    data: {
+      ...questionData,
+      order: newPosition
+    }
+  }];
+
+  orderedQuestions.forEach((question, index) => {
+    if (question.id !== questionId) {
+      entries.push({
+        ref: db.collection("questions").doc(question.id),
+        data: { order: index + 1 }
+      });
+    }
+  });
+
+  await commitQuestionOrderBatches(entries);
 }
 
 
