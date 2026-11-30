@@ -2023,6 +2023,16 @@ a {
   color: #15803d;
 }
 
+.review-badge {
+  background: #fef3c7;
+
+  color: #92400e;
+
+  border: 1px solid #f59e0b;
+
+  white-space: nowrap;
+}
+
 
 /* =========================================================
    TABLE ACTIONS
