@@ -200,6 +200,8 @@ let currentQuestionIndex = 0;
 
 let userAnswers = [];
 
+let flaggedQuestions = new Set();
+
 let currentMode = "exam";
 
 let currentCategory = "";
@@ -475,6 +477,13 @@ function setupEventListeners() {
     ?.addEventListener(
       "click",
       exitQuiz
+    );
+
+  document
+    .getElementById("flagQuestionBtn")
+    ?.addEventListener(
+      "click",
+      toggleFlagQuestion
     );
 
 
@@ -1746,6 +1755,9 @@ async function startQuiz(
         currentQuiz.length
       ).fill(null);
 
+    flaggedQuestions =
+      new Set();
+
 
     const title =
       buildQuizTitle(
@@ -1804,6 +1816,9 @@ async function startQuiz(
       new Array(
         currentQuiz.length
       ).fill(null);
+
+    flaggedQuestions =
+      new Set();
 
 
     showScreen("quizScreen");
@@ -1999,6 +2014,8 @@ function renderQuestion() {
     "Question unavailable"
   );
 
+  updateFlagButton();
+
 
   const optionsContainer =
     document.getElementById(
@@ -2155,6 +2172,115 @@ function selectAnswer(index) {
     renderFeedback();
 
   }
+
+}
+
+
+/* =========================================================
+   FLAG QUESTION
+   ========================================================= */
+
+async function toggleFlagQuestion() {
+
+  const question =
+    currentQuiz[
+      currentQuestionIndex
+    ];
+
+  if (!question || !question.id) {
+    alert(
+      "This question cannot be flagged because it has no saved question ID."
+    );
+    return;
+  }
+
+  const isFlagged =
+    flaggedQuestions.has(
+      currentQuestionIndex
+    );
+
+  if (isFlagged) {
+    flaggedQuestions.delete(
+      currentQuestionIndex
+    );
+  } else {
+    flaggedQuestions.add(
+      currentQuestionIndex
+    );
+  }
+
+  updateFlagButton();
+
+  if (!db) return;
+
+  try {
+
+    await db
+      .collection("questions")
+      .doc(question.id)
+      .set(
+        isFlagged
+          ? {
+              adminReviewFlagged: false,
+              adminReviewClearedAt:
+                firebase.firestore.FieldValue.serverTimestamp(),
+              adminReviewClearedBy:
+                currentUser?.uid || ""
+            }
+          : {
+              adminReviewFlagged: true,
+              adminReviewAt:
+                firebase.firestore.FieldValue.serverTimestamp(),
+              adminReviewBy:
+                currentUser?.uid || ""
+            },
+        { merge: true }
+      );
+
+  } catch (error) {
+
+    console.error(
+      "Question flag error:",
+      error
+    );
+
+    alert(
+      "Unable to save the admin review flag. Please try again."
+    );
+
+  }
+
+}
+
+
+function updateFlagButton() {
+
+  const button =
+    document.getElementById(
+      "flagQuestionBtn"
+    );
+
+  if (!button) return;
+
+  const isFlagged =
+    flaggedQuestions.has(
+      currentQuestionIndex
+    );
+
+  button.classList.toggle(
+    "flagged",
+    isFlagged
+  );
+
+  button.textContent =
+    isFlagged
+      ? "⚑ Flagged for Admin"
+      : "⚐ Flag for Admin Review";
+
+  button.setAttribute(
+    "aria-pressed",
+    String(isFlagged)
+  );
 
 }
 
@@ -3355,6 +3481,9 @@ function performLogout() {
   currentQuiz = [];
 
   userAnswers = [];
+
+  flaggedQuestions =
+    new Set();
 
   lastQuizResult = null;
 
