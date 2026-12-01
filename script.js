@@ -330,6 +330,10 @@ async function initializeApplication() {
     window.StudentLiveQuiz.initialize();
   }
 
+  if (await restoreSession()) {
+    await afterLogin();
+  }
+
 }
 
 
