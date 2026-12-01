@@ -87,6 +87,14 @@
           <button
             type="button"
             class="nav-link"
+            id="navLiveQuizBtn"
+          >
+            Live Quiz
+          </button>
+
+          <button
+            type="button"
+            class="nav-link"
             id="navResultsBtn"
           >
             My Results
@@ -193,6 +201,7 @@
         <div
           id="loginError"
           class="error-message hidden"
+          role="alert"
         ></div>
 
 
@@ -245,6 +254,45 @@
           </button>
 
         </form>
+
+        <div class="social-login-divider">
+          <span>or continue with</span>
+        </div>
+
+        <div class="social-login-buttons">
+          <button
+            type="button"
+            class="social-login-button"
+            id="googleLoginBtn"
+          >
+            <svg
+              class="social-provider-icon"
+              viewBox="0 0 48 48"
+              aria-hidden="true"
+            >
+              <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11c-.5 2.5-2 4.6-4.2 6v5.1h6.8c4-3.7 6-9 6-14.8z"/>
+              <path fill="#34A853" d="M24 44c5.4 0 9.9-1.8 13.2-4.8l-6.8-5.1c-1.8 1.2-4 1.9-6.4 1.9-5.1 0-9.4-3.4-11-8H6v5.2C9.3 39.7 16.1 44 24 44z"/>
+              <path fill="#FBBC05" d="M13 28c-.4-1.2-.7-2.6-.7-4s.3-2.8.7-4v-5.2H6c-1.4 2.8-2.2 5.9-2.2 9.2s.8 6.4 2.2 9.2L13 28z"/>
+              <path fill="#EA4335" d="M24 12c2.9 0 5.5 1 7.5 3l5.8-5.8C33.9 6 29.4 4 24 4 16.1 4 9.3 8.3 6 14.8l7 5.2c1.6-4.6 5.9-8 11-8z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+
+          <button
+            type="button"
+            class="social-login-button"
+            id="facebookLoginBtn"
+          >
+            <svg
+              class="social-provider-icon facebook-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073c0 6.019 4.388 11.002 10.125 11.854v-8.385H7.078v-3.47h3.047V9.426c0-3.008 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953h-1.513c-1.491 0-1.956.926-1.956 1.875v2.252h3.328l-.532 3.47h-2.796v8.385C19.612 23.075 24 18.092 24 12.073z"/>
+            </svg>
+            <span>Continue with Facebook</span>
+          </button>
+        </div>
 
 
         <div class="toggle-link">
@@ -386,30 +434,59 @@
 
       <section
         id="dashboardScreen"
-        class="container hidden"
+        class="container dashboard-screen hidden"
       >
 
 
         <!-- HERO -->
 
         <div class="dashboard-hero">
-
-          <h1>
-            Welcome back,
-            <span id="userName">
-              Student
-            </span>
-          </h1>
-
-          <p>
-            Choose a category and continue your practice.
-          </p>
-
+          <div class="dashboard-hero-copy">
+            <span class="dashboard-eyebrow"><span></span> YOUR PERSONAL LEARNING SPACE</span>
+            <h1>
+              Ready to reach your
+              <span>next goal?</span>
+            </h1>
+            <p>
+              Welcome back, <strong id="userName">Student</strong>. Build confidence one question at a time.
+            </p>
+            <form class="dashboard-search" id="dashboardSearchForm" role="search">
+              <span aria-hidden="true">⌕</span>
+              <input
+                type="search"
+                id="dashboardSearch"
+                placeholder="Search a category or subject"
+                aria-label="Search a category or subject"
+              >
+              <button type="submit">Find practice</button>
+            </form>
+            <div class="dashboard-hero-actions">
+              <button type="button" class="dashboard-primary-action" id="startPracticeBtn">Explore practice <span aria-hidden="true">→</span></button>
+              <button type="button" class="dashboard-secondary-action" id="viewResultsHeroBtn">View my results</button>
+            </div>
+          </div>
+          <div class="dashboard-hero-art" aria-hidden="true">
+            <div class="hero-orbit hero-orbit-one"></div>
+            <div class="hero-orbit hero-orbit-two"></div>
+            <div class="hero-learning-card">
+              <span class="hero-card-icon">✦</span>
+              <span class="hero-card-label">YOUR NEXT STEP</span>
+              <strong>Choose a topic to begin</strong>
+              <span class="hero-card-caption">Your next focused session is one click away.</span>
+              <div class="hero-card-steps"><span>Learn</span><span>Practice</span><span>Improve</span></div>
+            </div>
+            <div class="hero-float-badge hero-badge-top">✧ &nbsp; Learn at your pace</div>
+            <div class="hero-float-badge hero-badge-bottom">✓ &nbsp; Every attempt counts</div>
+          </div>
         </div>
 
 
         <!-- QUICK STATS -->
 
+        <div class="dashboard-section-intro">
+          <span class="dashboard-eyebrow">YOUR PROGRESS</span>
+          <p>A snapshot of your learning journey</p>
+        </div>
         <div class="quick-stats">
 
 
@@ -500,144 +577,234 @@
         </div>
 
 
+        <section class="live-quiz-promo" aria-labelledby="liveQuizPromoTitle">
+          <div class="live-quiz-promo-icon" aria-hidden="true">⚡</div>
+          <div>
+            <span class="dashboard-eyebrow">LEARN TOGETHER</span>
+            <h2 id="liveQuizPromoTitle">Join a live quiz</h2>
+            <p>Enter a room code from your instructor and compete on the live leaderboard.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="dashboardJoinLiveBtn">
+            Join a room <span aria-hidden="true">→</span>
+          </button>
+        </section>
+
 
         <!-- CATEGORY SECTION -->
 
+        <div class="dashboard-breadcrumb" aria-label="Breadcrumb">
+          <span>Home</span><span aria-hidden="true">›</span><strong>Browse subjects &amp; categories</strong>
+        </div>
+
         <div class="section-header">
-
           <div>
-
-            <h2>
-              Choose Your Practice
-            </h2>
-
-            <p>
-              Select a category to begin
-            </p>
-
+            <span class="dashboard-eyebrow">COMPREHENSIVE LIBRARY</span>
+            <h2>Browse every subject</h2>
+            <p>Find a topic that interests you and explore a sample quiz at your own pace.</p>
           </div>
-
         </div>
 
-
-        <div class="category-cards">
-
-
-          <!-- GENERAL KNOWLEDGE -->
-
-          <div class="category-card">
-
-            <div class="category-icon">
-              🧠
-            </div>
-
-            <h3>
-              General Knowledge
-            </h3>
-
-            <p>
-              World geography, facts,
-              science and general awareness.
-            </p>
-
-
-            <button
-              type="button"
-              class="btn btn-primary practice-btn"
-              data-cat="General Knowledge"
-              data-mode="practice"
-            >
-              Practice Mode
-            </button>
-
-
-            <button
-              type="button"
-              class="btn btn-secondary exam-btn"
-              data-cat="General Knowledge"
-              data-mode="exam"
-            >
-              Mock Exam
-            </button>
-
-          </div>
-
-
-
-          <!-- COMPETITIVE EXAMS -->
-
-          <div class="category-card">
-
-            <div class="category-icon">
-              🏆
-            </div>
-
-            <h3>
-              Competitive Exams
-            </h3>
-
-            <p>
-              Advanced MCQs for competitive
-              examination preparation.
-            </p>
-
-
-            <button
-              type="button"
-              class="btn btn-primary practice-btn"
-              data-cat="Competitive Exams"
-              data-mode="practice"
-            >
-              Practice Mode
-            </button>
-
-
-            <button
-              type="button"
-              class="btn btn-secondary exam-btn"
-              data-cat="Competitive Exams"
-              data-mode="exam"
-            >
-              Mock Exam
-            </button>
-
-          </div>
-
-
-
-          <!-- NCSM -->
-
-          <div class="category-card ncsm-card">
-
-            <div class="ncsm-logo">
-              💻
-            </div>
-
-            <h3>
-              NCSM
-            </h3>
-
-            <p>
-              National Computer Saksharta Mission
-              computer learning and mock tests.
-            </p>
-
-
-            <button
-              type="button"
-              class="btn btn-primary"
-              id="openNcsmBtn"
-            >
-              Open NCSM
-            </button>
-
-          </div>
-
-
+        <div class="library-quick-facts" aria-label="Subject library overview">
+          <div><span>DEMO SUBJECTS</span><strong>06</strong><small>Sample quiz collections</small></div>
+          <div><span>NCSM SUBJECTS</span><strong>12</strong><small>Curated learning tracks</small></div>
+          <div><span>WAYS TO PRACTICE</span><strong>02</strong><small>Practice and mock exam</small></div>
         </div>
+
+        <div class="category-cards" id="practiceLibrary">
+          <article class="category-card demo-subject-card">
+            <div class="subject-card-art art-computing" aria-hidden="true"><span>CS <b>×</b> IT</span><i>⌘</i></div>
+            <span class="category-kicker">DEMO SUBJECT</span>
+            <h3>Computer Science &amp; IT</h3>
+            <p>Explore computing basics, digital tools, networks, and technology concepts.</p>
+            <div class="category-card-meta"><span>Sample quiz available</span><span aria-hidden="true">↗</span></div>
+            <button type="button" class="btn btn-primary subject-open-btn" data-cat="Computer Science &amp; IT">Explore subject</button>
+          </article>
+
+          <article class="category-card demo-subject-card">
+            <div class="subject-card-art art-science" aria-hidden="true"><span>SCIENCE</span><i>⚛</i></div>
+            <span class="category-kicker">DEMO SUBJECT</span>
+            <h3>Science</h3>
+            <p>Sample questions spanning biology, chemistry, physics, and the natural world.</p>
+            <div class="category-card-meta"><span>Sample quiz available</span><span aria-hidden="true">↗</span></div>
+            <button type="button" class="btn btn-primary subject-open-btn" data-cat="Science">Explore subject</button>
+          </article>
+
+          <article class="category-card demo-subject-card">
+            <div class="subject-card-art art-learning" aria-hidden="true"><span>LEARNING</span><i>✦</i></div>
+            <span class="category-kicker">DEMO SUBJECT</span>
+            <h3>Educational Development</h3>
+            <p>Try a sample collection about learning skills, study habits, and teaching.</p>
+            <div class="category-card-meta"><span>Sample quiz available</span><span aria-hidden="true">↗</span></div>
+            <button type="button" class="btn btn-primary subject-open-btn" data-cat="Educational Development">Explore subject</button>
+          </article>
+
+          <article class="category-card demo-subject-card">
+            <div class="subject-card-art art-sports" aria-hidden="true"><span>PLAY</span><i>⚽</i></div>
+            <span class="category-kicker">DEMO SUBJECT</span>
+            <h3>Sports &amp; Games</h3>
+            <p>Explore sample questions about sports, games, rules, and notable moments.</p>
+            <div class="category-card-meta"><span>Sample quiz available</span><span aria-hidden="true">↗</span></div>
+            <button type="button" class="btn btn-primary subject-open-btn" data-cat="Sports &amp; Games">Explore subject</button>
+          </article>
+
+          <article class="category-card demo-subject-card">
+            <div class="subject-card-art art-civilizations" aria-hidden="true"><span>PAST WORLDS</span><i>⌂</i></div>
+            <span class="category-kicker">DEMO SUBJECT</span>
+            <h3>Civilizations</h3>
+            <p>Discover sample topics from ancient societies, culture, and world history.</p>
+            <div class="category-card-meta"><span>Sample quiz available</span><span aria-hidden="true">↗</span></div>
+            <button type="button" class="btn btn-primary subject-open-btn" data-cat="Civilizations">Explore subject</button>
+          </article>
+
+          <article class="category-card demo-subject-card">
+            <div class="subject-card-art art-law" aria-hidden="true"><span>LAW &amp; ORDER</span><i>⚖</i></div>
+            <span class="category-kicker">DEMO SUBJECT</span>
+            <h3>Law &amp; Governance</h3>
+            <p>Try introductory samples on civic systems, public institutions, and law.</p>
+            <div class="category-card-meta"><span>Sample quiz available</span><span aria-hidden="true">↗</span></div>
+            <button type="button" class="btn btn-primary subject-open-btn" data-cat="Law &amp; Governance">Explore subject</button>
+          </article>
+        </div>
+
+        <p id="dashboardSearchStatus" class="dashboard-search-status" aria-live="polite"></p>
+
+        <section class="ncsm-library-section" id="ncsmLibrary" aria-labelledby="ncsmLibraryTitle">
+          <div class="ncsm-library-card">
+            <div class="ncsm-library-icon" aria-hidden="true">💻</div>
+            <div class="ncsm-library-copy">
+              <span class="category-kicker">SPECIALIZED COLLECTION</span>
+              <h2 id="ncsmLibraryTitle">NCSM selected materials</h2>
+              <p>A separate, subject-based learning library with curated chapters and available mock tests.</p>
+              <div class="ncsm-subject-chips" aria-label="Example NCSM subjects">
+                <span>Mathematics</span><span>Reasoning</span><span>English</span><span>GK/CA</span><span>+8 subjects</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" id="openNcsmBtn">Browse NCSM subjects <span aria-hidden="true">→</span></button>
+          </div>
+        </section>
+
+        <section class="dashboard-how-section" aria-labelledby="howPracticeWorks">
+          <div class="section-header">
+            <div>
+              <span class="dashboard-eyebrow">A BETTER WAY TO PREPARE</span>
+              <h2 id="howPracticeWorks">Make every session count</h2>
+              <p>Simple tools to help you stay focused and keep improving.</p>
+            </div>
+          </div>
+          <div class="dashboard-benefits">
+            <article class="dashboard-benefit-card">
+              <span class="benefit-icon">◎</span>
+              <h3>Choose your pace</h3>
+              <p>Practice without pressure or take a mock exam when you are ready.</p>
+            </article>
+            <article class="dashboard-benefit-card">
+              <span class="benefit-icon">↗</span>
+              <h3>See your progress</h3>
+              <p>Your results help you spot growth and decide what to work on next.</p>
+            </article>
+            <article class="dashboard-benefit-card">
+              <span class="benefit-icon">✦</span>
+              <h3>Learn one step at a time</h3>
+              <p>Short, consistent sessions can make a big difference over time.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="dashboard-faq-section" aria-labelledby="dashboardFaqTitle">
+          <div class="section-header">
+            <div>
+              <span class="dashboard-eyebrow">NEED A HAND?</span>
+              <h2 id="dashboardFaqTitle">Frequently asked questions</h2>
+            </div>
+          </div>
+          <div class="dashboard-faq-list">
+            <details>
+              <summary>What is the difference between Practice Mode and Mock Exam?</summary>
+              <p>Practice Mode is for learning at your own pace. Mock Exam gives you an exam-style attempt with a final score.</p>
+            </details>
+            <details>
+              <summary>Where can I review my previous quiz scores?</summary>
+              <p>Open <strong>My Results</strong> in the top navigation to see your score history and attempt details.</p>
+            </details>
+            <details>
+              <summary>How do I start an NCSM quiz?</summary>
+              <p>Choose <strong>Open NCSM</strong>, select a subject, then pick an available chapter to begin.</p>
+            </details>
+          </div>
+        </section>
+
+        <section class="dashboard-bottom-cta">
+          <div>
+            <span class="dashboard-eyebrow">YOUR NEXT MILESTONE STARTS HERE</span>
+            <h2>One more quiz can move you forward.</h2>
+            <p>Pick a topic, take a breath, and give it your best shot.</p>
+          </div>
+          <button type="button" id="startPracticeBottomBtn">Find your next quiz <span aria-hidden="true">→</span></button>
+        </section>
 
       </section>
 
+
+      <!-- =================================================
+           LIVE QUIZ SCREEN
+           ================================================= -->
+
+      <section
+        id="liveQuizScreen"
+        class="container live-quiz-screen hidden"
+      >
+        <div class="live-quiz-page-heading">
+          <div>
+            <span class="dashboard-eyebrow">PLAY TOGETHER</span>
+            <h1>Live quiz room</h1>
+            <p>Join a room hosted by an administrator and answer each question before time runs out.</p>
+          </div>
+          <button type="button" class="back-button" id="backFromLiveQuizBtn">← Dashboard</button>
+        </div>
+
+        <form id="liveQuizJoinForm" class="live-quiz-join-card">
+          <label for="liveQuizJoinCode">Room code</label>
+          <div class="live-quiz-join-controls">
+            <input id="liveQuizJoinCode" type="text" inputmode="text" autocomplete="off" maxlength="6" placeholder="e.g. 4K7P9A" required>
+            <button type="submit" class="btn btn-primary" id="liveQuizJoinBtn">Join room</button>
+          </div>
+          <p id="liveQuizJoinStatus" class="live-quiz-message" aria-live="polite"></p>
+        </form>
+
+        <div id="liveQuizPlayerPanel" class="live-quiz-player-panel hidden">
+          <header class="live-quiz-player-header">
+            <div>
+              <span class="dashboard-eyebrow">ROOM <strong id="liveQuizPlayerCode">------</strong></span>
+              <h2 id="liveQuizPlayerTitle">Live quiz</h2>
+              <p id="liveQuizPlayerStatus" aria-live="polite">Waiting for the host to start</p>
+            </div>
+            <div class="live-quiz-player-timer">
+              <span>TIME LEFT</span>
+              <strong id="liveQuizPlayerTimer">--</strong>
+            </div>
+          </header>
+
+          <div class="live-quiz-player-question">
+            <div class="live-quiz-player-meta">
+              <span id="liveQuizPlayerQuestionCounter">Waiting for the host</span>
+              <span id="liveQuizPlayerCount">0 players</span>
+            </div>
+            <h3 id="liveQuizPlayerQuestionText">The host will start the quiz shortly.</h3>
+            <div id="liveQuizPlayerOptions" class="live-quiz-player-options"></div>
+            <p id="liveQuizPlayerMessage" class="live-quiz-message" aria-live="polite"></p>
+          </div>
+
+          <div class="live-quiz-player-leaderboard">
+            <div class="live-quiz-leaderboard-heading">
+              <h3>Leaderboard</h3>
+              <span>Correct answers score points; faster answers break ties.</span>
+            </div>
+            <ol id="liveQuizPlayerLeaderboard" class="live-quiz-leaderboard"></ol>
+          </div>
+
+          <button type="button" class="btn btn-secondary live-quiz-leave-btn" id="leaveLiveQuizBtn">Leave room</button>
+        </div>
+      </section>
 
 
       <!-- =================================================
@@ -702,6 +869,39 @@
 
       </section>
 
+      <section
+        id="subjectDetailScreen"
+        class="container subject-detail-screen hidden"
+        aria-labelledby="subjectDetailTitle"
+      >
+        <div class="subject-detail-toolbar">
+          <div class="dashboard-breadcrumb" aria-label="Breadcrumb">
+            <button type="button" id="subjectDetailBackBtn">← Subjects</button>
+            <span aria-hidden="true">›</span>
+            <strong id="subjectDetailBreadcrumb"></strong>
+          </div>
+          <button type="button" class="back-button" id="subjectDetailBackTopBtn">← Back to subjects</button>
+        </div>
+
+        <div id="subjectDetailHero" class="subject-detail-hero"></div>
+        <div id="subjectDetailStats" class="subject-detail-stats" aria-label="Subject overview"></div>
+
+        <section class="subject-topics-section" aria-labelledby="subjectDetailTopicsHeading">
+          <div class="subject-topics-heading">
+            <div>
+              <span class="dashboard-eyebrow">TOPICS</span>
+              <h2 id="subjectDetailTopicsHeading">Explore sub-categories</h2>
+              <p id="subjectDetailTopicsDescription">Choose a topic to see its available practice.</p>
+            </div>
+            <label class="subject-topic-search">
+              <span aria-hidden="true">⌕</span>
+              <input type="search" id="subjectTopicSearch" placeholder="Filter topics..." aria-label="Filter topics">
+            </label>
+          </div>
+          <div id="subjectDetailTopics" class="subject-topic-grid"></div>
+          <p id="subjectTopicSearchStatus" class="dashboard-search-status" aria-live="polite"></p>
+        </section>
+      </section>
 
 
       <!-- =================================================
@@ -713,24 +913,21 @@
         class="container quiz-container hidden"
       >
 
-
         <div class="page-header">
 
           <div class="page-header-content">
 
-            <div
-              class="quiz-title"
-              id="quizTitle"
-            >
-              Quiz
+            <div class="quiz-title">
+              <span class="quiz-live-dot"></span>
+              LIVE QUIZ
             </div>
 
             <h1>
-              MCQ Practice
+              <span id="quizTitle">Quiz</span>
             </h1>
 
             <p>
-              Answer the question and continue.
+              Take your time and choose the best answer.
             </p>
 
           </div>
@@ -746,55 +943,28 @@
 
         </div>
 
-
-        <!-- PROGRESS -->
-
-        <div class="progress">
-
-          Question
-
-          <span
-            id="currentQuestion"
-            style="margin-left:4px;"
-          >
-            1
-          </span>
-
-          <span style="margin:0 4px;">
-            of
-          </span>
-
-          <span id="totalQuestions">
-            5
-          </span>
-
-        </div>
-
-
-        <div
-          class="progress-bar"
-          style="margin-top:12px;margin-bottom:20px;"
-        >
-
+        <div class="quiz-progress">
           <div
-            id="quizProgressBar"
-            class="progress-bar-fill"
-            style="width:0%;"
-          ></div>
-
-        </div>
-
-
-        <!-- QUESTION -->
-
-        <div class="question-card">
-
-          <div class="question-header">
-
+            class="quiz-progress-track"
+            role="progressbar"
+            aria-label="Quiz progress"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+          >
             <div
-              class="question-text"
-              id="questionText"
+              id="quizProgressBar"
+              class="progress-bar-fill"
             ></div>
+          </div>
+
+          <div class="quiz-progress-meta">
+            <div class="progress">
+              <span>Question</span>
+              <strong id="currentQuestion">1</strong>
+              <span>of</span>
+              <strong id="totalQuestions">5</strong>
+            </div>
 
             <button
               type="button"
@@ -802,14 +972,29 @@
               id="flagQuestionBtn"
               aria-pressed="false"
             >
-              ⚐ Flag for Admin Review
+              ⚑ Report
             </button>
+          </div>
+        </div>
+
+        <!-- QUESTION -->
+
+        <div class="question-card">
+
+          <div class="question-header">
+            <span class="question-number" id="questionNumberBadge">Q1</span>
+
+            <div
+              class="question-text"
+              id="questionText"
+            ></div>
 
           </div>
 
 
           <div
             id="optionsContainer"
+            class="options-grid"
           ></div>
 
 
@@ -833,6 +1018,7 @@
             ← Previous
           </button>
 
+          <span class="quiz-nav-note">Your progress is saved as you go</span>
 
           <button
             type="button"
@@ -937,48 +1123,66 @@
 
       <section
         id="reviewScreen"
-        class="container quiz-container hidden"
+        class="container review-screen hidden"
       >
 
-        <div class="page-header">
+        <div class="review-summary-card">
+          <div class="review-summary-top">
+            <div class="review-summary-title">
+              <span class="review-eyebrow">✦ QUIZ COMPLETE</span>
+              <h1 id="reviewQuizTitle">Quiz results</h1>
+              <p id="reviewScoredBy">Your results are ready.</p>
+            </div>
 
-          <div class="page-header-content">
-
-            <h1>
-              Answer Review
-            </h1>
-
-            <p>
-              Review your answers and correct answers.
-            </p>
-
+            <div
+              class="review-score-ring"
+              id="reviewScoreRing"
+              role="img"
+              aria-label="Quiz score"
+            >
+              <div>
+                <strong id="reviewPercentage">0%</strong>
+                <small id="reviewFraction">0 / 0</small>
+              </div>
+            </div>
           </div>
 
+          <div class="review-summary-message" id="reviewSummaryMessage"></div>
 
+          <div class="review-stats-grid">
+            <div class="review-stat">
+              <span class="review-stat-icon purple">◉</span>
+              <div><strong id="reviewTotal">0</strong><small>TOTAL</small></div>
+            </div>
+            <div class="review-stat">
+              <span class="review-stat-icon green">✓</span>
+              <div><strong id="reviewCorrect">0</strong><small>CORRECT</small></div>
+            </div>
+            <div class="review-stat">
+              <span class="review-stat-icon red">×</span>
+              <div><strong id="reviewWrong">0</strong><small>WRONG</small></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="review-section-heading">
+          <div>
+            <span class="review-eyebrow">REVIEW</span>
+            <h2>Detailed Answer Review</h2>
+          </div>
+          <small id="reviewQuestionCount">0 questions</small>
+        </div>
+
+        <div id="reviewContainer" class="review-cards-list"></div>
+
+        <div class="review-actions">
           <button
             type="button"
-            class="back-button"
+            class="btn btn-secondary"
             id="backToResultBtn"
           >
             ← Results
           </button>
-
-        </div>
-
-
-        <div
-          id="reviewContainer"
-        ></div>
-
-
-        <div
-          style="
-            display:flex;
-            gap:10px;
-            margin-top:20px;
-            flex-wrap:wrap;
-          "
-        >
 
           <button
             type="button"
@@ -995,7 +1199,6 @@
           >
             🔄 Retake Quiz
           </button>
-
         </div>
 
 
@@ -1009,132 +1212,72 @@
 
       <section
         id="userResultsScreen"
-        class="container hidden"
+        class="container scoreboard-screen hidden"
       >
 
-        <div class="page-header">
+        <div class="scoreboard-hero">
+          <div class="scoreboard-eyebrow"><span class="quiz-live-dot"></span> YOUR PROGRESS</div>
+          <h1>Your Score History</h1>
+          <p>Every attempt is saved. Retry a quiz anytime and track how you improve.</p>
 
-          <div class="page-header-content">
-
-            <h1>
-              My Results
-            </h1>
-
-            <p>
-              Track your quiz performance and history.
-            </p>
-
+          <div class="scoreboard-stats-grid">
+            <div class="scoreboard-stat">
+              <span class="scoreboard-stat-icon purple">▣</span>
+              <div><strong id="scoreboardQuizzesTaken">0</strong><small>QUIZZES TAKEN</small></div>
+            </div>
+            <div class="scoreboard-stat">
+              <span class="scoreboard-stat-icon cyan">↻</span>
+              <div><strong id="scoreboardTotalAttempts">0</strong><small>TOTAL ATTEMPTS</small></div>
+            </div>
+            <div class="scoreboard-stat">
+              <span class="scoreboard-stat-icon green">♜</span>
+              <div><strong id="scoreboardBestScore">0%</strong><small>BEST SCORE</small></div>
+            </div>
+            <div class="scoreboard-stat">
+              <span class="scoreboard-stat-icon orange">♨</span>
+              <div><strong id="scoreboardDayStreak">0</strong><small>DAY STREAK</small></div>
+            </div>
+            <div class="scoreboard-stat">
+              <span class="scoreboard-stat-icon violet">%</span>
+              <div><strong id="scoreboardAccuracy">0%</strong><small>ACCURACY</small></div>
+            </div>
           </div>
+        </div>
 
-
-          <button
-            type="button"
-            class="back-button"
-            id="backFromResultsBtn"
+        <div
+          class="scoreboard-search-wrap"
+        >
+          <span aria-hidden="true">⌕</span>
+          <input
+            type="search"
+            id="scoreboardSearch"
+            aria-label="Search quiz history"
+            placeholder="Search by quiz or category name"
           >
-            ← Dashboard
-          </button>
-
         </div>
 
-
-        <!-- PERFORMANCE SUMMARY -->
-
-        <div class="quick-stats">
-
-          <div class="quick-stat">
-
-            <div class="quick-stat-icon">
-              📝
-            </div>
-
-            <div>
-
-              <strong id="resultTotalQuizzes">
-                0
-              </strong>
-
-              <span>
-                Total Quizzes
-              </span>
-
-            </div>
-
+        <div class="scoreboard-section-heading">
+          <div>
+            <span class="scoreboard-eyebrow">HISTORY</span>
+            <h2>Quizzes you’ve taken</h2>
           </div>
-
-
-          <div class="quick-stat">
-
-            <div class="quick-stat-icon">
-              🎯
-            </div>
-
-            <div>
-
-              <strong id="resultAverage">
-                0%
-              </strong>
-
-              <span>
-                Average
-              </span>
-
-            </div>
-
-          </div>
-
-
-          <div class="quick-stat">
-
-            <div class="quick-stat-icon">
-              ⭐
-            </div>
-
-            <div>
-
-              <strong id="resultBestScore">
-                0%
-              </strong>
-
-              <span>
-                Best Score
-              </span>
-
-            </div>
-
-          </div>
-
-
-          <div class="quick-stat">
-
-            <div class="quick-stat-icon">
-              📚
-            </div>
-
-            <div>
-
-              <strong id="resultSubjects">
-                0
-              </strong>
-
-              <span>
-                Categories
-              </span>
-
-            </div>
-
-          </div>
-
+          <small id="scoreboardResultsCount">0 quizzes · 0 attempts</small>
         </div>
-
-
-        <!-- RESULTS -->
 
         <div
           id="userResultsContainer"
-          class="results-list"
+          class="scoreboard-results"
         ></div>
 
+        <div class="scoreboard-cta">
+          <button
+            type="button"
+            class="btn btn-primary"
+            id="scoreboardTakeQuizBtn"
+          >
+            ▶ Take another quiz
+          </button>
+        </div>
 
       </section>
 
@@ -1146,166 +1289,210 @@
 
       <section
         id="accountScreen"
-        class="container hidden"
+        class="container account-screen hidden"
       >
 
-        <div class="page-header">
+        <div class="account-overview">
+          <div class="account-overview-top">
+            <div class="account-identity">
+              <div class="profile-avatar-wrap">
+                <div
+                  class="profile-avatar"
+                  id="profileAvatar"
+                  aria-label="Profile picture"
+                >U</div>
+                <button
+                  type="button"
+                  class="avatar-edit-button"
+                  id="profilePhotoButton"
+                  aria-label="Change profile picture"
+                  title="Change profile picture"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm9-2h-3.17l-1.84-2H8l-1.84 2H3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2v-10a2 2 0 0 0-2-2ZM12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12Z"/>
+                  </svg>
+                </button>
+                <input
+                  type="file"
+                  id="profilePhotoInput"
+                  accept="image/png,image/jpeg,image/webp"
+                  hidden
+                >
+              </div>
 
-          <div class="page-header-content">
+              <div class="account-identity-copy">
+                <span class="account-eyebrow"><span class="quiz-live-dot"></span> YOUR ACCOUNT</span>
+                <h1 id="profileName">Student</h1>
+                <p id="profileEmail">No email linked</p>
+              </div>
+            </div>
 
-            <h1>
-              My Account
-            </h1>
-
-            <p>
-              View your account information.
-            </p>
-
+            <div class="account-header-actions">
+              <button
+                type="button"
+                class="account-action-button"
+                id="profileScoresBtn"
+              >My scores</button>
+              <button
+                type="button"
+                class="account-action-button logout-action"
+                id="logoutBtn"
+              >Logout</button>
+            </div>
           </div>
 
-
-          <button
-            type="button"
-            class="back-button"
-            id="backFromAccountBtn"
-          >
-            ← Dashboard
-          </button>
-
+          <div class="account-stat-grid">
+            <div class="account-stat">
+              <span class="account-stat-icon purple">▣</span>
+              <div><strong id="profileQuizCount">0</strong><small>QUIZZES TAKEN</small></div>
+            </div>
+            <div class="account-stat">
+              <span class="account-stat-icon cyan">◷</span>
+              <div><strong id="profileMemberSince">—</strong><small>MEMBER SINCE</small></div>
+            </div>
+            <div class="account-stat">
+              <span class="account-stat-icon green">◆</span>
+              <div><strong id="profileAccountStatus">Active</strong><small>ACCOUNT STATUS</small></div>
+            </div>
+          </div>
         </div>
 
+        <div
+          id="accountNotice"
+          class="account-notice hidden"
+          role="status"
+          aria-live="polite"
+        ></div>
 
-        <div class="profile-card">
-
-
-          <!-- PROFILE HEADER -->
-
-          <div class="profile-header">
-
-            <div
-              class="profile-avatar"
-              id="profileAvatar"
-            >
-              U
-            </div>
-
-
-            <div>
-
-              <h2 id="profileName">
-                User
-              </h2>
-
-              <p>
-                MCQ Practice Student
-              </p>
-
-            </div>
-
-          </div>
-
-
-          <!-- PROFILE INFORMATION -->
-
-          <div class="profile-info-grid">
-
-
-            <div class="profile-info-item">
-
-              <span>
-                Full Name
-              </span>
-
-              <strong id="profileFullName">
-                —
-              </strong>
-
-            </div>
-
-
-            <div class="profile-info-item">
-
-              <span>
-                Username
-              </span>
-
-              <strong id="profileUsername">
-                —
-              </strong>
-
-            </div>
-
-
-            <div class="profile-info-item">
-
-              <span>
-                Account Type
-              </span>
-
-              <strong>
-                Student
-              </strong>
-
-            </div>
-
-
-            <div class="profile-info-item">
-
-              <span>
-                Account Status
-              </span>
-
-              <strong>
-                Active
-              </strong>
-
-            </div>
-
-
-            <div class="profile-info-item">
-
-              <span>
-                Quizzes Completed
-              </span>
-
-              <strong id="profileQuizCount">
-                0
-              </strong>
-
-            </div>
-
-
-            <div class="profile-info-item">
-
-              <span>
-                Best Score
-              </span>
-
-              <strong id="profileBestScore">
-                0%
-              </strong>
-
-            </div>
-
-
-          </div>
-
-
-          <!-- LOGOUT -->
-
-          <div class="logout-section">
+        <div class="account-content-grid">
+          <aside class="account-tools-card">
+            <span class="account-section-label">SECURITY</span>
+            <h2>Account tools</h2>
+            <p>Manage your account and keep track of your practice.</p>
 
             <button
               type="button"
-              class="btn btn-danger"
-              id="logoutBtn"
+              class="account-tool-button"
+              id="profileHistoryBtn"
             >
-              🚪 Logout
+              <span class="account-tool-icon cyan">♜</span>
+              <span><strong>Quiz history</strong><small>Review scores and results</small></span>
+              <span class="account-tool-arrow">›</span>
             </button>
 
+            <button
+              type="button"
+              class="account-tool-button"
+              id="profileDashboardBtn"
+            >
+              <span class="account-tool-icon purple">▤</span>
+              <span><strong>Practice dashboard</strong><small>Browse quizzes and subjects</small></span>
+              <span class="account-tool-arrow">›</span>
+            </button>
+
+            <div class="account-tools-note">
+              Your Google profile picture is used automatically when available. You can replace it with your own image.
+            </div>
+          </aside>
+
+          <div class="account-details-column">
+            <section class="account-panel">
+              <div class="account-panel-heading">
+                <div>
+                  <span class="account-section-label">PROFILE</span>
+                  <h2>Personal details</h2>
+                </div>
+                <small>Fields marked with * are required.</small>
+              </div>
+
+              <form id="profileForm">
+                <div class="profile-fields-grid">
+                  <div class="profile-field">
+                    <label for="profileFullName">Full name <span>*</span></label>
+                    <input type="text" id="profileFullName" name="name" autocomplete="name" maxlength="80" required>
+                  </div>
+
+                  <div class="profile-field">
+                    <label for="profileEmailInput">Email address</label>
+                    <input type="email" id="profileEmailInput" name="email" autocomplete="email" readonly>
+                  </div>
+
+                  <div class="profile-field">
+                    <label for="profileCountryCode">Country code</label>
+                    <select id="profileCountryCode" name="countryCode">
+                      <option value="">Select country</option>
+                      <option value="+1">United States / Canada (+1)</option>
+                      <option value="+44">United Kingdom (+44)</option>
+                      <option value="+61">Australia (+61)</option>
+                      <option value="+91">India (+91)</option>
+                      <option value="+880">Bangladesh (+880)</option>
+                      <option value="+977">Nepal (+977)</option>
+                      <option value="+92">Pakistan (+92)</option>
+                      <option value="+94">Sri Lanka (+94)</option>
+                      <option value="+971">United Arab Emirates (+971)</option>
+                      <option value="+81">Japan (+81)</option>
+                    </select>
+                  </div>
+
+                  <div class="profile-field">
+                    <label for="profilePhoneNumber">Phone number</label>
+                    <input type="tel" id="profilePhoneNumber" name="phoneNumber" autocomplete="tel-national" maxlength="24" placeholder="Enter phone number">
+                  </div>
+
+                  <div class="profile-field">
+                    <label for="profileDateOfBirth">Date of birth</label>
+                    <input type="date" id="profileDateOfBirth" name="dateOfBirth">
+                  </div>
+
+                  <div class="profile-field">
+                    <label for="profileGender">Gender</label>
+                    <select id="profileGender" name="gender">
+                      <option value="">Select gender</option>
+                      <option value="female">Female</option>
+                      <option value="male">Male</option>
+                      <option value="nonbinary">Non-binary</option>
+                      <option value="prefer-not-to-say">Prefer not to say</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="profile-form-actions">
+                  <button type="submit" class="btn btn-primary">Save profile</button>
+                </div>
+              </form>
+            </section>
+
+            <section class="account-panel answer-settings-panel">
+              <div class="account-panel-heading">
+                <div>
+                  <span class="account-section-label">QUIZ PREFERENCES</span>
+                  <h2>Answer revealing</h2>
+                </div>
+              </div>
+              <p class="answer-settings-description">Choose how answers appear after you select an option.</p>
+
+              <div class="answer-setting-options">
+                <label class="answer-setting-option">
+                  <input type="radio" name="answerRevealMode" id="answerRevealInstant" value="instant">
+                  <span class="answer-setting-radio"></span>
+                  <span class="answer-setting-copy">
+                    <strong>Reveal instantly</strong>
+                    <small>Animate the correct answer in green. If your choice is wrong, show it in red.</small>
+                  </span>
+                </label>
+
+                <label class="answer-setting-option">
+                  <input type="radio" name="answerRevealMode" id="answerRevealCurrent" value="current">
+                  <span class="answer-setting-radio"></span>
+                  <span class="answer-setting-copy">
+                    <strong>Keep current behavior</strong>
+                    <small>Practice quizzes show explanations; exam quizzes wait until you finish.</small>
+                  </span>
+                </label>
+              </div>
+              <p class="answer-settings-saved">This preference is saved to your account.</p>
+            </section>
           </div>
-
-
         </div>
 
       </section>
@@ -1713,6 +1900,10 @@
     src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"
   ></script>
 
+  <script
+    src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"
+  ></script>
+
 
 
   <!-- =====================================================
@@ -1720,9 +1911,15 @@
        ===================================================== -->
 
   <script
+    src="font-preferences.js"
+    defer
+  ></script>
+
+  <script
     src="script.js"
     defer
   ></script>
+  <script src="live-quiz.js" defer></script>
 
 
   <script>
