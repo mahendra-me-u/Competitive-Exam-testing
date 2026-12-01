@@ -204,6 +204,10 @@ let allUsers = [];
 let allResults = [];
 const selectedQuestionIds = new Set();
 
+const MIN_QUESTION_OPTIONS = 2;
+const DEFAULT_QUESTION_OPTIONS = 4;
+const MAX_QUESTION_OPTIONS = 10;
+
 let editingQuestionId = null;
 let pendingConfirmAction = null;
 
@@ -836,6 +840,22 @@ function navigateToSection(sectionName) {
     loadQuestions();
   }
 
+  if (sectionName === "reportedQuestions") {
+    loadQuestions();
+  }
+
+  if (sectionName === "liveQuiz") {
+    loadQuestions().then(() => {
+      if (window.AdminLiveQuiz) {
+        window.AdminLiveQuiz.renderQuestionBank();
+      }
+    });
+
+    if (window.AdminLiveQuiz) {
+      window.AdminLiveQuiz.resumeHostSession();
+    }
+  }
+
   if (sectionName === "users") {
     loadUsers();
   }
@@ -863,6 +883,16 @@ function updatePageHeading(sectionName) {
     questions: [
       "Question Bank",
       "View, edit and manage all MCQ questions"
+    ],
+
+    reportedQuestions: [
+      "Reported Questions",
+      "Review and resolve questions flagged by students"
+    ],
+
+    liveQuiz: [
+      "Live Quiz",
+      "Create and host real-time quiz rooms"
     ],
 
     addQuestion: [
@@ -1014,6 +1044,7 @@ async function loadQuestions() {
     updateDashboardStatistics();
 
     renderQuestionsTable();
+    renderReportedQuestions();
 
     updateQuestionFilters();
 
@@ -1035,6 +1066,156 @@ async function loadQuestions() {
       "error"
     );
 
+  }
+
+}
+
+
+function renderReportedQuestions() {
+
+  const container =
+    document.getElementById("reportedQuestionsList");
+
+  const badge =
+    document.getElementById("reportedQuestionsBadge");
+
+  if (!container) return;
+
+  const reportedQuestions =
+    allQuestions.filter(
+      question => question.adminReviewFlagged === true
+    );
+
+  if (badge) {
+    badge.textContent = String(reportedQuestions.length);
+    badge.classList.toggle(
+      "hidden",
+      reportedQuestions.length === 0
+    );
+  }
+
+  if (reportedQuestions.length === 0) {
+    container.innerHTML = `
+      <div class="dashboard-card reported-empty-state">
+        <div class="reported-empty-icon">✓</div>
+        <h3>You're all caught up</h3>
+        <p>There are no reported questions to review right now.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = reportedQuestions.map(question => {
+    const category = escapeHTML(question.category || "Uncategorized");
+    const subject = question.subject
+      ? `<span>${escapeHTML(question.subject)}</span>`
+      : "";
+    const chapter = question.chapter
+      ? `<span>${escapeHTML(question.chapter)}</span>`
+      : "";
+    const reportedAt = formatFirestoreDate(question.adminReviewAt);
+    const options = Array.isArray(question.options)
+      ? question.options
+      : [];
+    const optionItems = options
+      .map((option, index) => `
+        <li class="${Number(question.correct) === index ? "reported-correct-option" : ""}">
+          <span>${getQuestionOptionLetter(index)}</span>
+          ${escapeHTML(option || "")}
+        </li>
+      `)
+      .join("");
+
+    return `
+      <article class="reported-question-card">
+        <div class="reported-question-topline">
+          <span class="reported-status"><span aria-hidden="true">⚑</span> Needs review</span>
+          <span class="reported-date">Reported ${escapeHTML(reportedAt)}</span>
+        </div>
+        <div class="reported-question-meta">
+          <span>${category}</span>
+          ${subject}
+          ${chapter}
+        </div>
+        <h3>${escapeHTML(question.question || "Untitled question")}</h3>
+        ${optionItems ? `<ol class="reported-options">${optionItems}</ol>` : ""}
+        ${question.explanation
+          ? `<p class="reported-explanation"><strong>Explanation:</strong> ${escapeHTML(question.explanation)}</p>`
+          : ""}
+        <div class="reported-question-actions">
+          <button
+            class="btn btn-primary"
+            type="button"
+            data-edit-question="${escapeHTML(question.id)}"
+          >
+            ✎ Edit question
+          </button>
+          <button
+            class="btn btn-secondary"
+            type="button"
+            data-resolve-report="${escapeHTML(question.id)}"
+          >
+            ✓ Mark resolved
+          </button>
+        </div>
+      </article>
+    `;
+  }).join("");
+
+}
+
+
+async function resolveReportedQuestion(questionId) {
+
+  const question =
+    allQuestions.find(item => item.id === questionId);
+
+  if (!question) {
+    showToast(
+      "Question Not Found",
+      "Refresh the report queue and try again.",
+      "error"
+    );
+    return;
+  }
+
+  if (!db || !currentAdmin) {
+    console.error("Cannot resolve a report without an active admin session.");
+    showToast(
+      "Could Not Resolve",
+      "Your admin session is not ready. Please refresh and try again.",
+      "error"
+    );
+    return;
+  }
+
+  try {
+    await db
+      .collection("questions")
+      .doc(questionId)
+      .update({
+        adminReviewFlagged: false,
+        adminReviewClearedAt:
+          firebase.firestore.FieldValue.serverTimestamp(),
+        adminReviewClearedBy: currentAdmin.uid
+      });
+
+    question.adminReviewFlagged = false;
+    renderReportedQuestions();
+    renderQuestionsTable();
+
+    showToast(
+      "Report Resolved",
+      "The question has been removed from the review queue.",
+      "success"
+    );
+  } catch (error) {
+    console.error("Resolve reported question error:", error);
+    showToast(
+      "Could Not Resolve",
+      getFirebaseErrorMessage(error),
+      "error"
+    );
   }
 
 }
@@ -1198,7 +1379,7 @@ function createQuestionRow(question) {
 
   const correctLetter =
     correctIndex !== null
-      ? ["A", "B", "C", "D"][correctIndex] || "-"
+      ? getQuestionOptionLetter(correctIndex)
       : "-";
 
   const needsAdminReview =
@@ -1631,6 +1812,211 @@ function handleCategoryChange() {
 }
 
 
+function getQuestionOptionLetter(index) {
+  return String.fromCharCode(65 + index);
+}
+
+
+function renderQuestionOptions(options, correctIndex = 0) {
+
+  const container =
+    document.getElementById("questionOptions");
+
+  const correctSelect =
+    document.getElementById("newCorrect");
+
+  if (!container || !correctSelect) {
+    console.error("Question option editor elements are missing.");
+    return;
+  }
+
+  const loadedOptions =
+    Array.isArray(options)
+      ? options.slice(0, MAX_QUESTION_OPTIONS)
+      : [];
+
+  const optionValues =
+    loadedOptions.length >= MIN_QUESTION_OPTIONS
+      ? loadedOptions
+      : Array(DEFAULT_QUESTION_OPTIONS).fill("");
+
+  container.innerHTML = "";
+  correctSelect.innerHTML = "";
+
+  optionValues.forEach((value, index) => {
+    const field = document.createElement("div");
+    field.className = "form-group option-field";
+
+    const label = document.createElement("label");
+    label.htmlFor = `opt${index + 1}`;
+    label.textContent = `Option ${index + 1}`;
+
+    const inputWrapper = document.createElement("div");
+    inputWrapper.className = "option-input";
+
+    const letter = document.createElement("span");
+    letter.textContent = getQuestionOptionLetter(index);
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.id = `opt${index + 1}`;
+    input.dataset.optionInput = "";
+    input.placeholder = `Option ${index + 1}`;
+    input.required = true;
+    input.value = String(value ?? "");
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "option-remove-btn";
+    removeButton.dataset.removeOption = String(index);
+    removeButton.setAttribute(
+      "aria-label",
+      `Remove option ${index + 1}`
+    );
+    removeButton.title = `Remove option ${index + 1}`;
+    removeButton.textContent = "×";
+    removeButton.hidden =
+      optionValues.length <= MIN_QUESTION_OPTIONS;
+
+    inputWrapper.append(letter, input, removeButton);
+    field.append(label, inputWrapper);
+    container.appendChild(field);
+
+    const correctOption = document.createElement("option");
+    correctOption.value = String(index);
+    correctOption.textContent =
+      `Option ${index + 1} — ${getQuestionOptionLetter(index)}`;
+    correctSelect.appendChild(correctOption);
+  });
+
+  const selectedCorrect =
+    Number.isInteger(Number(correctIndex)) &&
+    Number(correctIndex) >= 0 &&
+    Number(correctIndex) < optionValues.length
+      ? Number(correctIndex)
+      : 0;
+
+  correctSelect.value = String(selectedCorrect);
+
+  const countLabel =
+    document.getElementById("questionOptionCount");
+
+  if (countLabel) {
+    countLabel.textContent =
+      `${optionValues.length} options`;
+  }
+
+  const addButton =
+    document.getElementById("addQuestionOptionBtn");
+
+  if (addButton) {
+    addButton.disabled =
+      optionValues.length >= MAX_QUESTION_OPTIONS;
+  }
+
+}
+
+
+function addQuestionOption() {
+
+  const options = Array.from(
+    document.querySelectorAll("#questionOptions [data-option-input]"),
+    input => input.value
+  );
+
+  if (options.length >= MAX_QUESTION_OPTIONS) {
+    showToast(
+      "Option Limit Reached",
+      `A question can have up to ${MAX_QUESTION_OPTIONS} options.`,
+      "error"
+    );
+    return;
+  }
+
+  const correctIndex =
+    Number(document.getElementById("newCorrect")?.value || 0);
+
+  options.push("");
+  renderQuestionOptions(options, correctIndex);
+
+  document
+    .querySelector(`#opt${options.length}`)
+    ?.focus();
+
+}
+
+
+function removeQuestionOption(index) {
+
+  const options = Array.from(
+    document.querySelectorAll("#questionOptions [data-option-input]"),
+    input => input.value
+  );
+
+  if (
+    options.length <= MIN_QUESTION_OPTIONS ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= options.length
+  ) {
+    return;
+  }
+
+  let correctIndex =
+    Number(document.getElementById("newCorrect")?.value || 0);
+
+  options.splice(index, 1);
+
+  if (correctIndex === index) {
+    correctIndex = Math.max(0, index - 1);
+  } else if (correctIndex > index) {
+    correctIndex -= 1;
+  }
+
+  renderQuestionOptions(options, correctIndex);
+
+}
+
+
+function initializeQuestionOptionEditor() {
+
+  const container =
+    document.getElementById("questionOptions");
+
+  const addButton =
+    document.getElementById("addQuestionOptionBtn");
+
+  if (!container || !addButton) {
+    console.error("Question option editor could not be initialized.");
+    return;
+  }
+
+  addButton.addEventListener(
+    "click",
+    addQuestionOption
+  );
+
+  container.addEventListener(
+    "click",
+    event => {
+      const removeButton =
+        event.target.closest("[data-remove-option]");
+
+      if (removeButton) {
+        removeQuestionOption(
+          Number(removeButton.dataset.removeOption)
+        );
+      }
+    }
+  );
+
+  renderQuestionOptions(
+    Array(DEFAULT_QUESTION_OPTIONS).fill("")
+  );
+
+}
+
+
 /* =========================================================
    SAVE QUESTION
    ========================================================= */
@@ -1671,25 +2057,10 @@ async function handleQuestionSubmit(event) {
       "newQuestion"
     )?.value.trim();
 
-  const opt1 =
-    document.getElementById(
-      "opt1"
-    )?.value.trim();
-
-  const opt2 =
-    document.getElementById(
-      "opt2"
-    )?.value.trim();
-
-  const opt3 =
-    document.getElementById(
-      "opt3"
-    )?.value.trim();
-
-  const opt4 =
-    document.getElementById(
-      "opt4"
-    )?.value.trim();
+  const options = Array.from(
+    document.querySelectorAll("#questionOptions [data-option-input]"),
+    input => input.value.trim()
+  );
 
   const correct =
     Number(
@@ -1714,15 +2085,14 @@ async function handleQuestionSubmit(event) {
   if (
     !category ||
     !question ||
-    !opt1 ||
-    !opt2 ||
-    !opt3 ||
-    !opt4
+    options.length < MIN_QUESTION_OPTIONS ||
+    options.length > MAX_QUESTION_OPTIONS ||
+    options.some(option => !option)
   ) {
 
     showToast(
       "Missing Information",
-      "Please complete all required fields.",
+      `Complete the question and every option. Questions need ${MIN_QUESTION_OPTIONS} to ${MAX_QUESTION_OPTIONS} options.`,
       "error"
     );
 
@@ -1777,12 +2147,12 @@ async function handleQuestionSubmit(event) {
   if (
     !Number.isInteger(correct) ||
     correct < 0 ||
-    correct > 3
+    correct >= options.length
   ) {
 
     showToast(
       "Invalid Answer",
-      "Correct answer must be between 0 and 3.",
+      "Choose a correct answer from the available options.",
       "error"
     );
 
@@ -1794,12 +2164,7 @@ async function handleQuestionSubmit(event) {
 
     question,
 
-    options: [
-      opt1,
-      opt2,
-      opt3,
-      opt4
-    ],
+    options,
 
     correct,
 
@@ -1941,24 +2306,9 @@ function editQuestion(questionId) {
       ? question.options
       : [];
 
-  setValue(
-    "opt1",
-    options[0] || ""
-  );
-
-  setValue(
-    "opt2",
-    options[1] || ""
-  );
-
-  setValue(
-    "opt3",
-    options[2] || ""
-  );
-
-  setValue(
-    "opt4",
-    options[3] || ""
+  renderQuestionOptions(
+    options,
+    question.correct
   );
 
   setValue(
@@ -2218,6 +2568,10 @@ function clearQuestionForm() {
   if (form) {
     form.reset();
   }
+
+  renderQuestionOptions(
+    Array(DEFAULT_QUESTION_OPTIONS).fill("")
+  );
 
   editingQuestionId = null;
 
@@ -3043,7 +3397,19 @@ async function importQuestions() {
       if (
         !question.question ||
         !Array.isArray(question.options) ||
-        question.options.length !== 4
+        question.options.length < MIN_QUESTION_OPTIONS ||
+        question.options.length > MAX_QUESTION_OPTIONS
+      ) {
+        continue;
+      }
+
+      const correct =
+        Number(question.correct ?? 0);
+
+      if (
+        !Number.isInteger(correct) ||
+        correct < 0 ||
+        correct >= question.options.length
       ) {
         continue;
       }
@@ -3064,7 +3430,7 @@ async function importQuestions() {
           ),
 
         correct:
-          Number(question.correct ?? 0),
+          correct,
 
         category,
 
@@ -3516,6 +3882,19 @@ function initializeQuestionTableActions() {
     "click",
     event => {
 
+      const resolveButton =
+        event.target.closest(
+          "[data-resolve-report]"
+        );
+
+      if (resolveButton) {
+        resolveReportedQuestion(
+          resolveButton.dataset.resolveReport
+        );
+        return;
+      }
+
+
       const editButton =
         event.target.closest(
           "[data-edit-question]"
@@ -3864,6 +4243,16 @@ function initializeEventListeners() {
       loadQuestions
     );
 
+  }
+
+  const refreshReportedQuestions =
+    document.getElementById("refreshReportedQuestionsBtn");
+
+  if (refreshReportedQuestions) {
+    refreshReportedQuestions.addEventListener(
+      "click",
+      loadQuestions
+    );
   }
 
 
@@ -4461,6 +4850,64 @@ function escapeHTML(value) {
 }
 
 
+function initializeFontPreferences() {
+
+  const englishSelect =
+    document.getElementById("englishFontPreference");
+
+  const bengaliSelect =
+    document.getElementById("bengaliFontPreference");
+
+  if (!englishSelect || !bengaliSelect) return;
+
+  if (!window.MCQFontPreferences) {
+    console.error("Font preferences could not be initialized.");
+    showToast(
+      "Font Settings Unavailable",
+      "Refresh the page and try again.",
+      "error"
+    );
+    return;
+  }
+
+  const preferences =
+    window.MCQFontPreferences.read();
+
+  englishSelect.value = preferences.english;
+  bengaliSelect.value = preferences.bengali;
+
+  const savePreferences = () => {
+    try {
+      window.MCQFontPreferences.save({
+        english: englishSelect.value,
+        bengali: bengaliSelect.value
+      });
+
+      showToast(
+        "Font Preferences Saved",
+        "Your font choices are applied across the platform.",
+        "success"
+      );
+    } catch (error) {
+      console.error("Unable to save font preferences.", error);
+      window.MCQFontPreferences.apply({
+        english: englishSelect.value,
+        bengali: bengaliSelect.value
+      });
+      showToast(
+        "Font Preferences Not Saved",
+        "The font changed for this session, but could not be saved on this device.",
+        "error"
+      );
+    }
+  };
+
+  englishSelect.addEventListener("change", savePreferences);
+  bengaliSelect.addEventListener("change", savePreferences);
+
+}
+
+
 /* =========================================================
    INITIALIZATION
    ========================================================= */
@@ -4471,6 +4918,10 @@ document.addEventListener(
 
     populateNCSMSubjects();
     populateNCSMChapters();
+
+    initializeQuestionOptionEditor();
+
+    initializeFontPreferences();
 
     initializeEventListeners();
 
@@ -4483,6 +4934,10 @@ document.addEventListener(
     handleCategoryChange();
 
     initializeFirebase();
+
+    if (window.AdminLiveQuiz) {
+      window.AdminLiveQuiz.initialize();
+    }
 
   }
 );
