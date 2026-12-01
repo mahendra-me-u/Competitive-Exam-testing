@@ -421,6 +421,47 @@
 
         </button>
 
+        <button
+          class="admin-nav-item"
+          data-section="liveQuiz"
+          type="button"
+        >
+
+          <span class="nav-icon">
+            ◉
+          </span>
+
+          <span>
+            Live Quiz
+          </span>
+
+        </button>
+
+
+        <button
+          class="admin-nav-item"
+          data-section="reportedQuestions"
+          type="button"
+        >
+
+          <span class="nav-icon">
+            ⚑
+          </span>
+
+          <span>
+            Reported Questions
+          </span>
+
+          <span
+            id="reportedQuestionsBadge"
+            class="nav-count hidden"
+            aria-label="Reported question count"
+          >
+            0
+          </span>
+
+        </button>
+
 
         <button
           class="admin-nav-item"
@@ -805,7 +846,6 @@
 
             </div>
 
-
           </div>
 
 
@@ -917,6 +957,31 @@
 
                     <small>
                       Edit or delete questions
+                    </small>
+
+                  </span>
+
+                </button>
+
+
+                <button
+                  class="quick-action"
+                  data-section="reportedQuestions"
+                  type="button"
+                >
+
+                  <span class="quick-action-icon reported">
+                    ⚑
+                  </span>
+
+                  <span>
+
+                    <strong>
+                      Review Reports
+                    </strong>
+
+                    <small>
+                      Fix questions flagged by students
                     </small>
 
                   </span>
@@ -1069,6 +1134,149 @@
 
             </div>
 
+          </div>
+
+        </section>
+
+
+        <!-- ===============================================
+             LIVE QUIZ
+             =============================================== -->
+
+        <section
+          id="liveQuiz"
+          class="admin-section"
+          data-section-content="liveQuiz"
+        >
+
+          <div class="section-intro">
+            <div>
+              <h2>Host a Live Quiz</h2>
+              <p>Create a room for students to join with a code. Keep this page open while hosting.</p>
+            </div>
+          </div>
+
+          <form id="liveQuizSetupForm" class="form-card live-quiz-setup-card">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="liveQuizTitle">Room title</label>
+                <input id="liveQuizTitle" type="text" maxlength="80" placeholder="Friday practice session">
+              </div>
+
+              <div class="form-group">
+                <label for="liveQuizSource">Question source</label>
+                <select id="liveQuizSource">
+                  <option value="random">Random questions from NCSM chapters</option>
+                  <option value="bank">Pick questions from the question bank</option>
+                  <option value="custom">Write room-only questions (JSON)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="liveQuizSeconds">Time per question</label>
+                <select id="liveQuizSeconds">
+                  <option value="10">10 seconds</option>
+                  <option value="15">15 seconds</option>
+                  <option value="20" selected>20 seconds</option>
+                  <option value="30">30 seconds</option>
+                  <option value="45">45 seconds</option>
+                  <option value="60">60 seconds</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="liveQuizRandomSource" class="live-quiz-source-panel">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="liveQuizSubject">NCSM subject</label>
+                  <select id="liveQuizSubject"></select>
+                </div>
+                <div class="form-group">
+                  <label for="liveQuizQuestionCount">Number of questions (up to 50)</label>
+                  <input id="liveQuizQuestionCount" type="number" min="1" max="50" value="10">
+                </div>
+              </div>
+              <div class="form-group">
+                <span class="form-label">Chapters to include</span>
+                <div id="liveQuizChapterList" class="live-quiz-chapter-list">
+                  <p class="form-hint">Choose a subject to load its chapters.</p>
+                </div>
+              </div>
+            </div>
+
+            <div id="liveQuizBankSource" class="live-quiz-source-panel hidden">
+              <div class="form-group">
+                <label for="liveQuizBankSearch">Find questions</label>
+                <input id="liveQuizBankSearch" type="search" placeholder="Search question text, subject, or chapter">
+              </div>
+              <p id="liveQuizBankSelectionCount" class="form-hint">Select up to 50 questions.</p>
+              <div id="liveQuizBankQuestionList" class="live-quiz-bank-list">
+                <p class="form-hint">Loading question bank…</p>
+              </div>
+            </div>
+
+            <div id="liveQuizCustomSource" class="live-quiz-source-panel hidden">
+              <div class="form-group">
+                <label for="liveQuizCustomQuestions">Room-only questions</label>
+                <textarea id="liveQuizCustomQuestions" rows="12" spellcheck="false" placeholder='[
+  {
+    "question": "Which number is prime?",
+    "options": ["9", "11", "15", "21"],
+    "correct": 1,
+    "explanation": "11 has exactly two factors."
+  }
+]'></textarea>
+                <p class="form-hint">
+                  Enter a JSON array of 1–50 questions. Each needs a question, 2–10 options, and a zero-based correct option index.
+                </p>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button id="createLiveQuizBtn" class="btn btn-primary" type="submit">Create room</button>
+              <span id="liveQuizSetupStatus" class="form-hint" aria-live="polite"></span>
+            </div>
+            <p class="live-quiz-security-note">
+              The host tab calculates live scores. For tamper-resistant competitions, configure restrictive Firestore rules or trusted server-side scoring.
+            </p>
+          </form>
+
+          <div id="liveQuizHostPanel" class="live-quiz-host-panel hidden">
+            <div class="live-quiz-host-header">
+              <div>
+                <span class="dashboard-eyebrow">LIVE ROOM</span>
+                <h3 id="liveQuizHostTitle">Quiz room</h3>
+                <p id="liveQuizHostStatus" aria-live="polite">Waiting for students to join</p>
+              </div>
+              <div class="live-quiz-code-card">
+                <span>JOIN CODE</span>
+                <strong id="liveQuizHostCode">------</strong>
+              </div>
+            </div>
+
+            <div class="live-quiz-host-question">
+              <div class="live-quiz-host-question-meta">
+                <span id="liveQuizHostQuestionCounter">Waiting to start</span>
+                <strong id="liveQuizHostTimer">--</strong>
+              </div>
+              <h4 id="liveQuizHostQuestionText">Students will see the first question when you start.</h4>
+              <div id="liveQuizHostQuestionOptions" class="live-quiz-host-options"></div>
+            </div>
+
+            <div class="live-quiz-host-footer">
+              <p><strong id="liveQuizHostPlayerCount">0</strong> students joined</p>
+              <div class="form-actions">
+                <button id="startLiveQuizBtn" class="btn btn-primary" type="button">Start quiz</button>
+                <button id="nextLiveQuizQuestionBtn" class="btn btn-secondary" type="button" disabled>Next question</button>
+                <button id="finishLiveQuizBtn" class="btn btn-secondary" type="button">Finish room</button>
+                <button id="createAnotherLiveQuizBtn" class="btn btn-secondary hidden" type="button">Create another room</button>
+              </div>
+            </div>
+
+            <div class="live-quiz-leaderboard-wrap">
+              <h4>Live leaderboard</h4>
+              <ol id="liveQuizHostLeaderboard" class="live-quiz-leaderboard"></ol>
+            </div>
           </div>
 
         </section>
@@ -1288,6 +1496,57 @@
 
 
         <!-- ===============================================
+             REPORTED QUESTIONS
+             =============================================== -->
+
+        <section
+          id="reportedQuestions"
+          class="admin-section"
+          data-section-content="reportedQuestions"
+        >
+
+          <div class="section-intro">
+
+            <div>
+
+              <h2>
+                Reported Questions
+              </h2>
+
+              <p>
+                Review student reports, edit questions, or mark resolved.
+              </p>
+
+            </div>
+
+            <button
+              id="refreshReportedQuestionsBtn"
+              class="btn btn-secondary"
+              type="button"
+            >
+              ↻ Refresh
+            </button>
+
+          </div>
+
+          <div
+            id="reportedQuestionsList"
+            class="reported-questions-grid"
+            aria-live="polite"
+          >
+
+            <div class="dashboard-card reported-empty-state">
+              <div class="table-loading">
+                Loading reported questions...
+              </div>
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- ===============================================
              ADD / EDIT QUESTION
              =============================================== -->
 
@@ -1470,7 +1729,7 @@
                   </h3>
 
                   <p>
-                    Enter four possible answers.
+                    Add 2–10 options, including extra choices for syllogism questions.
                   </p>
 
                 </div>
@@ -1478,104 +1737,28 @@
               </div>
 
 
-              <div class="options-grid">
+              <div
+                id="questionOptions"
+                class="options-grid"
+              ></div>
 
+              <div class="option-editor-toolbar">
 
-                <div class="form-group option-field">
+                <span
+                  id="questionOptionCount"
+                  class="option-count"
+                  aria-live="polite"
+                >
+                  4 options
+                </span>
 
-                  <label for="opt1">
-                    Option 1
-                  </label>
-
-                  <div class="option-input">
-
-                    <span>
-                      A
-                    </span>
-
-                    <input
-                      type="text"
-                      id="opt1"
-                      placeholder="Option 1"
-                      required
-                    >
-
-                  </div>
-
-                </div>
-
-
-                <div class="form-group option-field">
-
-                  <label for="opt2">
-                    Option 2
-                  </label>
-
-                  <div class="option-input">
-
-                    <span>
-                      B
-                    </span>
-
-                    <input
-                      type="text"
-                      id="opt2"
-                      placeholder="Option 2"
-                      required
-                    >
-
-                  </div>
-
-                </div>
-
-
-                <div class="form-group option-field">
-
-                  <label for="opt3">
-                    Option 3
-                  </label>
-
-                  <div class="option-input">
-
-                    <span>
-                      C
-                    </span>
-
-                    <input
-                      type="text"
-                      id="opt3"
-                      placeholder="Option 3"
-                      required
-                    >
-
-                  </div>
-
-                </div>
-
-
-                <div class="form-group option-field">
-
-                  <label for="opt4">
-                    Option 4
-                  </label>
-
-                  <div class="option-input">
-
-                    <span>
-                      D
-                    </span>
-
-                    <input
-                      type="text"
-                      id="opt4"
-                      placeholder="Option 4"
-                      required
-                    >
-
-                  </div>
-
-                </div>
-
+                <button
+                  id="addQuestionOptionBtn"
+                  class="btn btn-secondary"
+                  type="button"
+                >
+                  ＋ Add option
+                </button>
 
               </div>
 
@@ -1607,32 +1790,14 @@
                 <div class="form-group">
 
                   <label for="newCorrect">
-                    Correct Index
+                    Correct option
                   </label>
 
                   <select id="newCorrect" required>
-
-                    <option value="0">
-                      Option 1 — A
-                    </option>
-
-                    <option value="1">
-                      Option 2 — B
-                    </option>
-
-                    <option value="2">
-                      Option 3 — C
-                    </option>
-
-                    <option value="3">
-                      Option 4 — D
-                    </option>
-
                   </select>
 
                   <small class="field-help">
-                    0 = Option 1, 1 = Option 2,
-                    2 = Option 3, 3 = Option 4.
+                    Choose the correct answer from the options above.
                   </small>
 
                 </div>
@@ -2350,9 +2515,123 @@
 
             </div>
 
+            <div class="form-card font-preferences-card">
+
+              <div class="card-header">
+
+                <div>
+
+                  <h3>
+                    Reading Fonts
+                  </h3>
+
+                  <p>
+                    Choose separate font styles for English and Bengali across the platform.
+                  </p>
+
+                </div>
+
+                <span
+                  class="card-icon"
+                  aria-hidden="true"
+                >
+                  Aa
+                </span>
+
+              </div>
+
+              <div class="font-preferences-content">
+
+                <div class="font-preferences-controls">
+
+                  <div class="form-group">
+
+                    <label for="englishFontPreference">
+                      English font
+                    </label>
+
+                    <select id="englishFontPreference">
+                      <option value="inter">
+                        Inter (default)
+                      </option>
+                      <option value="system">
+                        System sans-serif
+                      </option>
+                      <option value="serif">
+                        Georgia (serif)
+                      </option>
+                    </select>
+
+                    <small class="field-help">
+                      Used for English text and interface labels.
+                    </small>
+
+                  </div>
+
+
+                  <div class="form-group">
+
+                    <label for="bengaliFontPreference">
+                      Bengali font
+                    </label>
+
+                    <select id="bengaliFontPreference">
+                      <option value="notoSans">
+                        Noto Sans Bengali (default)
+                      </option>
+                      <option value="nirmala">
+                        Nirmala UI
+                      </option>
+                      <option value="notoSerif">
+                        Noto Serif Bengali
+                      </option>
+                    </select>
+
+                    <small class="field-help">
+                      If a font is unavailable, your device's Bengali font is used.
+                    </small>
+
+                  </div>
+
+                </div>
+
+
+                <div class="font-preview" aria-live="polite">
+
+                  <div class="font-preview-sample">
+
+                    <span>
+                      English preview
+                    </span>
+
+                    <p class="font-preview-english">
+                      Learn, practice, and improve.
+                    </p>
+
+                  </div>
+
+                  <div class="font-preview-sample">
+
+                    <span>
+                      Bengali preview
+                    </span>
+
+                    <p
+                      class="font-preview-bengali"
+                      lang="bn"
+                    >
+                      সহজে পড়ুন, শিখুন এবং অনুশীলন করুন।
+                    </p>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
 
           </div>
-
 
           <div class="danger-zone">
 
@@ -2547,7 +2826,9 @@
        ADMIN JAVASCRIPT
        ===================================================== -->
 
+  <script src="font-preferences.js" defer></script>
   <script src="admin.js" defer></script>
+  <script src="admin-live-quiz.js" defer></script>
 
 </body>
 </html>
