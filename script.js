@@ -298,6 +298,12 @@ let firebaseReady = false;
 let answerRevealMode = "current";
 let ncsmQuestionCountsLoaded = false;
 let ncsmQuestionCountsLoading = false;
+let restoringNavigation = false;
+
+const NAVIGATION_SNAPSHOT_PREFIX =
+  "mcqNavigationSnapshot:";
+const ACTIVE_NAVIGATION_KEY =
+  "mcqActiveNavigation";
 
 const MIN_QUESTION_OPTIONS = 2;
 const MAX_QUESTION_OPTIONS = 10;
@@ -324,15 +330,71 @@ async function initializeApplication() {
 
   setupAdminCategorySelector();
 
+  const sessionRestored = await restoreSession();
+
   await initFirebase();
 
   if (window.StudentLiveQuiz) {
     window.StudentLiveQuiz.initialize();
   }
 
-  if (await restoreSession()) {
-    await afterLogin();
+  if (sessionRestored) {
+    const entry = getCurrentNavigationEntry();
+
+    if (
+      entry &&
+      history.state?.entryId !== entry.entryId
+    ) {
+      history.replaceState(
+        entry,
+        "",
+        window.location.href
+      );
+    }
+
+    const restored = entry
+      ? await restoreNavigationEntry(entry)
+      : false;
+
+    if (!restored) {
+      if (entry) {
+        history.replaceState(null, "", window.location.href);
+      }
+
+      await afterLogin();
+    }
+  } else {
+    showScreen("loginScreen", true);
   }
+
+  window.addEventListener("popstate", event => {
+    if (!event.state?.mcqAppNavigation) return;
+
+    restoreNavigationEntry(event.state).then(restored => {
+      if (restored) return;
+
+      if (currentUser) {
+        history.replaceState(null, "", window.location.href);
+        afterLogin();
+      } else {
+        showScreen("loginScreen", true);
+      }
+    }).catch(error => {
+      console.error("Could not restore the previous page.", error);
+
+      if (currentUser) {
+        history.replaceState(null, "", window.location.href);
+        afterLogin();
+      } else {
+        showScreen("loginScreen", true);
+      }
+    });
+  });
+
+  window.addEventListener(
+    "pagehide",
+    persistCurrentNavigationSnapshot
+  );
 
 }
 
@@ -345,8 +407,6 @@ async function initFirebase() {
 
   const status =
     document.getElementById("firebaseStatus");
-
-  showScreen("loginScreen");
 
   try {
 
@@ -914,7 +974,7 @@ function setupEventListeners() {
    BASIC SCREEN MANAGEMENT
    ========================================================= */
 
-function showScreen(screenId) {
+function showScreen(screenId, replaceHistory = false) {
 
   document.body.classList.toggle(
     "dashboard-page-active",
@@ -944,6 +1004,326 @@ function showScreen(screenId) {
   window.scrollTo({ top: 0, behavior: "instant" });
 
   updateNavigation(screenId);
+
+  if (!restoringNavigation || replaceHistory) {
+    updateBrowserHistory(screenId, replaceHistory);
+  }
+
+}
+
+
+function getNavigationSnapshot(screenId) {
+
+  const snapshot = { screenId };
+
+  if (screenId === "subjectDetailScreen") {
+    snapshot.subjectDetailCategory = subjectDetailCategory;
+    snapshot.subjectDetailName = subjectDetailName;
+    snapshot.subjectDetailSource = subjectDetailSource;
+  }
+
+  if (screenId === "quizScreen") {
+    snapshot.currentQuiz = currentQuiz;
+    snapshot.currentQuestionIndex = currentQuestionIndex;
+    snapshot.userAnswers = userAnswers;
+    snapshot.flaggedQuestions = Array.from(flaggedQuestions);
+    snapshot.currentMode = currentMode;
+    snapshot.currentCategory = currentCategory;
+    snapshot.currentSubject = currentSubject;
+    snapshot.currentChapter = currentChapter;
+    snapshot.quizReturnScreen = quizReturnScreen;
+  }
+
+  if (
+    screenId === "resultScreen" ||
+    screenId === "reviewScreen"
+  ) {
+    snapshot.lastQuizResult = lastQuizResult;
+    snapshot.isHistoricalResultView = isHistoricalResultView;
+    snapshot.quizReturnScreen = quizReturnScreen;
+  }
+
+  return snapshot;
+
+}
+
+
+function saveNavigationSnapshot(entry) {
+
+  if (!entry || !entry.entryId) return;
+
+  try {
+    const snapshot =
+      getNavigationSnapshot(entry.screenId);
+
+    sessionStorage.setItem(
+      `${NAVIGATION_SNAPSHOT_PREFIX}${entry.entryId}`,
+      JSON.stringify(snapshot)
+    );
+
+    sessionStorage.setItem(
+      ACTIVE_NAVIGATION_KEY,
+      JSON.stringify(entry)
+    );
+  } catch (error) {
+    console.error(
+      "Could not save the current page state.",
+      error
+    );
+  }
+
+}
+
+
+function updateBrowserHistory(screenId, replaceHistory) {
+
+  const currentEntry = history.state;
+  const shouldReplace =
+    replaceHistory ||
+    !currentEntry?.mcqAppNavigation;
+  const sameScreen =
+    currentEntry?.mcqAppNavigation &&
+    currentEntry.screenId === screenId;
+
+  if (sameScreen && !replaceHistory) {
+    const updatedEntry = {
+      ...currentEntry,
+      screenId
+    };
+
+    history.replaceState(
+      updatedEntry,
+      "",
+      window.location.href
+    );
+
+    saveNavigationSnapshot(updatedEntry);
+    return;
+  }
+
+  const entry = {
+    mcqAppNavigation: true,
+    screenId,
+    entryId: `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  };
+
+  history[shouldReplace ? "replaceState" : "pushState"](
+    entry,
+    "",
+    window.location.href
+  );
+
+  saveNavigationSnapshot(entry);
+
+}
+
+
+function getCurrentNavigationEntry() {
+
+  if (history.state?.mcqAppNavigation) {
+    return history.state;
+  }
+
+  try {
+    const saved =
+      sessionStorage.getItem(ACTIVE_NAVIGATION_KEY);
+    const entry = saved ? JSON.parse(saved) : null;
+
+    return entry?.mcqAppNavigation
+      ? entry
+      : null;
+  } catch (error) {
+    console.error(
+      "Could not read the saved page state.",
+      error
+    );
+    return null;
+  }
+
+}
+
+
+function persistCurrentNavigationSnapshot() {
+
+  const entry = history.state;
+
+  if (entry?.mcqAppNavigation) {
+    saveNavigationSnapshot(entry);
+  }
+
+}
+
+
+function clearNavigationSnapshots() {
+
+  try {
+    for (
+      let index = sessionStorage.length - 1;
+      index >= 0;
+      index--
+    ) {
+      const key = sessionStorage.key(index);
+
+      if (
+        key === ACTIVE_NAVIGATION_KEY ||
+        key?.startsWith(NAVIGATION_SNAPSHOT_PREFIX)
+      ) {
+        sessionStorage.removeItem(key);
+      }
+    }
+  } catch (error) {
+    console.error(
+      "Could not clear saved page state.",
+      error
+    );
+  }
+
+}
+
+
+async function restoreNavigationEntry(entry) {
+
+  if (
+    !entry?.mcqAppNavigation ||
+    !document.getElementById(entry.screenId)
+  ) {
+    return false;
+  }
+
+  const isAuthScreen =
+    entry.screenId === "loginScreen" ||
+    entry.screenId === "signupScreen";
+
+  if (!isAuthScreen && !currentUser) {
+    showScreen("loginScreen", true);
+    return true;
+  }
+
+  let snapshot = null;
+
+  try {
+    const saved =
+      sessionStorage.getItem(
+        `${NAVIGATION_SNAPSHOT_PREFIX}${entry.entryId}`
+      );
+    snapshot = saved ? JSON.parse(saved) : null;
+  } catch (error) {
+    console.error(
+      "Could not read the saved page state.",
+      error
+    );
+    return false;
+  }
+
+  if (snapshot) {
+    if (entry.screenId === "subjectDetailScreen") {
+      subjectDetailCategory =
+        snapshot.subjectDetailCategory || "";
+      subjectDetailName =
+        snapshot.subjectDetailName || "";
+      subjectDetailSource =
+        snapshot.subjectDetailSource || "dashboard";
+    }
+
+    if (entry.screenId === "quizScreen") {
+      currentQuiz =
+        Array.isArray(snapshot.currentQuiz)
+          ? snapshot.currentQuiz
+          : [];
+      currentQuestionIndex =
+        Number(snapshot.currentQuestionIndex) || 0;
+      userAnswers =
+        Array.isArray(snapshot.userAnswers)
+          ? snapshot.userAnswers
+          : [];
+      flaggedQuestions =
+        new Set(snapshot.flaggedQuestions || []);
+      currentMode =
+        snapshot.currentMode || "exam";
+      currentCategory =
+        snapshot.currentCategory || "";
+      currentSubject =
+        snapshot.currentSubject || "";
+      currentChapter =
+        snapshot.currentChapter || "";
+      quizReturnScreen =
+        snapshot.quizReturnScreen || "dashboardScreen";
+    }
+
+    if (
+      entry.screenId === "resultScreen" ||
+      entry.screenId === "reviewScreen"
+    ) {
+      lastQuizResult =
+        snapshot.lastQuizResult || null;
+      isHistoricalResultView =
+        Boolean(snapshot.isHistoricalResultView);
+      quizReturnScreen =
+        snapshot.quizReturnScreen || "dashboardScreen";
+    }
+  }
+
+  restoringNavigation = true;
+
+  try {
+    switch (entry.screenId) {
+      case "dashboardScreen":
+        openDashboard();
+        break;
+      case "ncsmScreen":
+        openNCSM();
+        break;
+      case "subjectDetailScreen":
+        if (!subjectDetailName) return false;
+        renderSubjectDetails();
+        showScreen(entry.screenId);
+        break;
+      case "quizScreen":
+        if (!currentQuiz.length) return false;
+        setText(
+          "quizTitle",
+          buildQuizTitle(
+            currentCategory,
+            currentMode,
+            currentSubject,
+            currentChapter
+          )
+        );
+        setText("totalQuestions", currentQuiz.length);
+        showScreen(entry.screenId);
+        renderQuestion();
+        break;
+      case "resultScreen":
+        if (!lastQuizResult) return false;
+        showResult(lastQuizResult);
+        break;
+      case "reviewScreen":
+        if (!lastQuizResult) return false;
+        openReview();
+        break;
+      case "userResultsScreen":
+        await openUserResults();
+        break;
+      case "accountScreen":
+        await openAccount();
+        break;
+      case "adminScreen":
+        await openAdmin();
+        break;
+      case "loginScreen":
+      case "signupScreen":
+      case "liveQuizScreen":
+        showScreen(entry.screenId);
+        break;
+      default:
+        return false;
+    }
+  } finally {
+    restoringNavigation = false;
+  }
+
+  persistCurrentNavigationSnapshot();
+  return true;
 
 }
 
@@ -1616,7 +1996,7 @@ async function afterLogin() {
 
   updateUserInterface();
 
-  openDashboard();
+  showScreen("dashboardScreen", true);
 
   await loadDashboardStats();
 
@@ -3321,6 +3701,8 @@ function renderQuestion() {
 
   }
 
+  persistCurrentNavigationSnapshot();
+
 }
 
 
@@ -3398,6 +3780,7 @@ async function toggleFlagQuestion() {
   }
 
   updateFlagButton();
+  persistCurrentNavigationSnapshot();
 
   if (!db) return;
 
@@ -5014,6 +5397,8 @@ async function performLogout() {
     "mcqCurrentUser"
   );
 
+  clearNavigationSnapshots();
+
 
   document
     .getElementById("loginForm")
@@ -6127,52 +6512,3 @@ function formatDate(
 
 }
 
-
-/* =========================================================
-   AUTO RESTORE SESSION
-   ========================================================= */
-
-(async function () {
-
-  /*
-   * Wait until Firebase initialization
-   * has completed.
-   */
-
-  if (
-    document.readyState ===
-    "loading"
-  ) {
-
-    await new Promise(
-      resolve => {
-
-        document.addEventListener(
-          "DOMContentLoaded",
-          resolve,
-          {
-            once: true
-          }
-        );
-
-      }
-    );
-
-  }
-
-
-  const restored =
-    await restoreSession();
-
-
-  if (
-    restored
-  ) {
-
-    updateUserInterface();
-
-    openDashboard();
-
-  }
-
-})();
