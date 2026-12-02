@@ -2165,7 +2165,7 @@
               <div class="form-group">
 
                 <label for="importTextarea">
-                  JSON Array
+                  JSON Array (including syllogism formats)
                 </label>
 
                 <textarea
@@ -2188,6 +2188,10 @@
   }
 ]'
                 ></textarea>
+
+                <small class="field-help">
+                  JSON may be an array or a {"questions": [...]} object. Use question/text or separate statements and conclusions; options/choices may be arrays or A–J maps. correct/correctAnswer/answer accept zero-based indexes, letters, or matching answer text.
+                </small>
 
               </div>
 
@@ -2257,13 +2261,39 @@
 
               </div>
 
+              <div class="form-group">
+                <label for="exportScope">Questions to export</label>
+                <select id="exportScope">
+                  <option value="all">Entire question bank</option>
+                  <option value="chapter">One NCSM chapter</option>
+                  <option value="selected">Selected questions</option>
+                </select>
+                <small class="field-help" id="exportScopeHint">
+                  Choose a chapter or select questions in the Question Bank.
+                </small>
+              </div>
+
+              <div id="exportChapterFilters" class="font-preferences-controls export-chapter-filters hidden">
+                <div class="form-group">
+                  <label for="exportSubject">NCSM subject</label>
+                  <select id="exportSubject">
+                    <option value="">Choose subject...</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="exportChapter">Chapter</label>
+                  <select id="exportChapter" disabled>
+                    <option value="">Choose subject first...</option>
+                  </select>
+                </div>
+              </div>
 
               <button
                 id="exportBtn"
                 class="btn btn-secondary"
                 type="button"
               >
-                Export All Questions
+                Export Questions
               </button>
 
             </div>
@@ -2303,6 +2333,36 @@
 
           <div class="settings-grid">
 
+            <div class="form-card">
+
+              <div class="card-header">
+
+                <div>
+
+                  <h3>
+                    Question Bank Serials
+                  </h3>
+
+                  <p>
+                    Choose how serial numbers appear when filtering questions.
+                  </p>
+
+                </div>
+
+              </div>
+
+              <div class="form-group">
+                <label for="questionSerialMode">Serial numbering</label>
+                <select id="questionSerialMode">
+                  <option value="original">Keep current bank serials</option>
+                  <option value="restart">Restart at 1 for the current view</option>
+                </select>
+                <small class="field-help">
+                  This affects only the Question Bank table; it does not change question order.
+                </small>
+              </div>
+
+            </div>
 
             <div class="form-card">
 
