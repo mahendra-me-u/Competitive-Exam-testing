@@ -203,10 +203,12 @@ let allQuestions = [];
 let allUsers = [];
 let allResults = [];
 const selectedQuestionIds = new Set();
+let questionSerialMode = "original";
 
 const MIN_QUESTION_OPTIONS = 2;
 const DEFAULT_QUESTION_OPTIONS = 4;
 const MAX_QUESTION_OPTIONS = 10;
+const QUESTION_SERIAL_MODE_KEY = "adminQuestionSerialMode";
 
 let editingQuestionId = null;
 let pendingConfirmAction = null;
@@ -1343,8 +1345,8 @@ function renderQuestionsTable() {
 
   tbody.innerHTML =
     questions
-      .map(question =>
-        createQuestionRow(question)
+      .map((question, index) =>
+        createQuestionRow(question, index)
       )
       .join("");
 
@@ -1353,7 +1355,7 @@ function renderQuestionsTable() {
 }
 
 
-function createQuestionRow(question) {
+function createQuestionRow(question, visibleIndex) {
 
   const questionText =
     escapeHTML(
@@ -1384,6 +1386,12 @@ function createQuestionRow(question) {
 
   const needsAdminReview =
     question.adminReviewFlagged === true;
+  const serial =
+    questionSerialMode === "restart"
+      ? visibleIndex + 1
+      : allQuestions.findIndex(
+          item => item.id === question.id
+        ) + 1;
 
   return `
     <tr>
@@ -1398,9 +1406,7 @@ function createQuestionRow(question) {
       </td>
 
       <td>
-        ${allQuestions.findIndex(
-          item => item.id === question.id
-        ) + 1}
+        ${serial}
       </td>
 
       <td>
@@ -1545,6 +1551,51 @@ function updateQuestionSelectionUI(visibleQuestions) {
     selectAll.disabled = visibleQuestions.length === 0;
   }
 
+  updateExportSelectionControls();
+
+}
+
+
+function updateExportSelectionControls() {
+  const scopeSelect = document.getElementById("exportScope");
+  const hint = document.getElementById("exportScopeHint");
+  const exportButton = document.getElementById("exportBtn");
+
+  if (!scopeSelect) return;
+
+  const selectedCount = selectedQuestionIds.size;
+  const selectedOption =
+    scopeSelect.querySelector('option[value="selected"]');
+  if (selectedOption) {
+    selectedOption.disabled = selectedCount === 0;
+  }
+
+  if (scopeSelect.value === "selected") {
+    if (hint) {
+      hint.textContent = `${selectedCount} question${selectedCount === 1 ? "" : "s"} selected in the Question Bank.`;
+    }
+    if (exportButton) {
+      exportButton.textContent = "Export Selected Questions";
+    }
+  } else if (scopeSelect.value === "chapter") {
+    if (hint) {
+      hint.textContent = "Choose an NCSM subject and chapter to export only that chapter.";
+    }
+    if (exportButton) {
+      exportButton.textContent = "Export Chapter";
+    }
+  } else {
+    if (hint) {
+      hint.textContent = "Export every question in the question bank.";
+    }
+    if (exportButton) {
+      exportButton.textContent = "Export All Questions";
+    }
+  }
+
+  document
+    .getElementById("exportChapterFilters")
+    ?.classList.toggle("hidden", scopeSelect.value !== "chapter");
 }
 
 
@@ -1693,26 +1744,86 @@ function populateNCSMSubjects() {
   const select =
     document.getElementById("newSubject");
 
-  if (!select) return;
+  if (select) {
+    select.innerHTML = `
+      <option value="">
+        Select NCSM Subject
+      </option>
+    `;
 
-  select.innerHTML = `
-    <option value="">
-      Select NCSM Subject
-    </option>
-  `;
+    NCSM_SUBJECTS.forEach(subject => {
+      const option = document.createElement("option");
+      option.value = subject;
+      option.textContent = subject;
+      select.appendChild(option);
+    });
+  }
 
-  NCSM_SUBJECTS.forEach(subject => {
+  const exportSubject = document.getElementById("exportSubject");
+  if (exportSubject) {
+    exportSubject.innerHTML = '<option value="">Choose subject...</option>';
+    NCSM_SUBJECTS.forEach(subject => {
+      const option = document.createElement("option");
+      option.value = subject;
+      option.textContent = subject;
+      exportSubject.appendChild(option);
+    });
+  }
 
-    const option =
-      document.createElement("option");
+}
 
-    option.value = subject;
-    option.textContent = subject;
 
-    select.appendChild(option);
+function updateExportChapterOptions() {
+  const subjectSelect = document.getElementById("exportSubject");
+  const chapterSelect = document.getElementById("exportChapter");
+  if (!subjectSelect || !chapterSelect) return;
 
+  const chapters = NCSM_CHAPTERS[subjectSelect.value] || [];
+  chapterSelect.innerHTML = chapters.length
+    ? '<option value="">Choose chapter...</option>'
+    : '<option value="">Choose subject first...</option>';
+
+  chapters.forEach(chapter => {
+    const option = document.createElement("option");
+    option.value = chapter;
+    option.textContent = chapter;
+    chapterSelect.appendChild(option);
   });
+  chapterSelect.disabled = chapters.length === 0;
+}
 
+
+function initializeQuestionSerialPreference() {
+  const modeSelect = document.getElementById("questionSerialMode");
+  if (!modeSelect) return;
+
+  try {
+    const savedMode = localStorage.getItem(QUESTION_SERIAL_MODE_KEY);
+    questionSerialMode =
+      savedMode === "restart" ? "restart" : "original";
+  } catch (error) {
+    console.error("Unable to read question serial preference:", error);
+    questionSerialMode = "original";
+  }
+
+  modeSelect.value = questionSerialMode;
+  modeSelect.addEventListener("change", () => {
+    questionSerialMode =
+      modeSelect.value === "restart" ? "restart" : "original";
+
+    try {
+      localStorage.setItem(QUESTION_SERIAL_MODE_KEY, questionSerialMode);
+    } catch (error) {
+      console.error("Unable to save question serial preference:", error);
+      showToast(
+        "Setting Not Saved",
+        "Serial numbering changed for this session, but could not be saved on this device.",
+        "error"
+      );
+    }
+
+    renderQuestionsTable();
+  });
 }
 
 
@@ -3264,6 +3375,193 @@ function setDashboardDate() {
    IMPORT QUESTIONS
    ========================================================= */
 
+function getImportedQuestionText(question) {
+  const questionText =
+    question.question ??
+    question.question_text ??
+    question.questionText ??
+    question.text ??
+    question.prompt ??
+    "";
+  const statements =
+    question.statements ??
+    question.statement ??
+    question.premises;
+  const conclusions =
+    question.conclusions ??
+    question.conclusion;
+  const toLines = value =>
+    (Array.isArray(value) ? value : [value])
+      .filter(item => item !== undefined && item !== null && String(item).trim())
+      .map(item => {
+        const text =
+          item && typeof item === "object"
+            ? item.text ?? item.statement ?? item.conclusion ?? ""
+            : item;
+        return String(text).trim();
+      })
+  const statementLines = toLines(statements);
+  const conclusionLines = toLines(conclusions);
+
+  if (String(questionText).trim()) {
+    const parts = [String(questionText).trim()];
+    const addMissingLines = (lines, heading) => {
+      const currentText = parts.join("\n").toLowerCase();
+      const missingLines = lines.filter(
+        line => !currentText.includes(line.toLowerCase())
+      );
+      if (missingLines.length) {
+        parts.push(`${heading}:\n${missingLines.join("\n")}`);
+      }
+    };
+
+    addMissingLines(statementLines, "Statements");
+    addMissingLines(conclusionLines, "Conclusions");
+
+    if (parts.length > 1) {
+      return parts.join("\n\n");
+    }
+
+    return parts[0];
+  }
+
+  const parts = [];
+  if (statementLines.length) {
+    parts.push(`Statements:\n${statementLines.join("\n")}`);
+  }
+  if (conclusionLines.length) {
+    parts.push(`Conclusions:\n${conclusionLines.join("\n")}`);
+  }
+  return parts.join("\n\n");
+}
+
+
+function getImportedOptions(question) {
+  const source =
+    question.options ??
+    question.choices ??
+    question.answerOptions ??
+    (Array.isArray(question.answers) || typeof question.answers === "object"
+      ? question.answers
+      : null) ??
+    (Array.from("ABCDEFGHIJ").some(letter => question[letter])
+      ? Object.fromEntries(
+          Array.from("ABCDEFGHIJ")
+            .filter(letter => question[letter] !== undefined)
+            .map(letter => [letter, question[letter]])
+        )
+      : null);
+  const optionText = option => {
+    if (option && typeof option === "object") {
+      return option.text ?? option.label ?? option.value ?? "";
+    }
+    return option;
+  };
+
+  if (Array.isArray(source)) {
+    return source.map(option => String(optionText(option)).trim());
+  }
+
+  if (source && typeof source === "object") {
+    return Object.keys(source)
+      .sort((first, second) =>
+        first.localeCompare(second, undefined, { numeric: true })
+      )
+      .map(key => String(optionText(source[key])).trim());
+  }
+
+  return [];
+}
+
+
+function getImportedCorrectIndex(question, options) {
+  const answer =
+    question.correct ??
+    question.correctAnswer ??
+    question.correctOption ??
+    question.correct_answer ??
+    question.answerIndex ??
+    question.answerKey ??
+    question.answer_key ??
+    question.answer;
+
+  if (answer === undefined || answer === null || answer === "") {
+    return 0;
+  }
+
+  if (Number.isInteger(answer)) {
+    return answer;
+  }
+
+  if (typeof answer === "number") {
+    return answer;
+  }
+
+  if (typeof answer === "string") {
+    const normalized = answer.trim();
+    const letterMatch = normalized.match(/^(?:option\s*)?([A-J])(?:\s*[:.)-].*)?$/i);
+
+    if (letterMatch) {
+      return letterMatch[1].toUpperCase().charCodeAt(0) - 65;
+    }
+
+    const numberedOptionMatch = normalized.match(/^option\s+(\d+)$/i);
+    if (numberedOptionMatch) {
+      return Number(numberedOptionMatch[1]) - 1;
+    }
+
+    if (/^\d+$/.test(normalized)) {
+      return Number(normalized);
+    }
+
+    const matchingOption = options.findIndex(
+      option => option.toLowerCase() === normalized.toLowerCase()
+    );
+    if (matchingOption !== -1) {
+      return matchingOption;
+    }
+  }
+
+  return -1;
+}
+
+
+function normalizeImportedQuestion(question) {
+  if (!question || typeof question !== "object" || Array.isArray(question)) {
+    return null;
+  }
+
+  const options = getImportedOptions(question);
+  const text = getImportedQuestionText(question);
+  const category =
+    String(question.category ?? question.examCategory ?? (question.subject ? "NCSM" : "General Knowledge")).trim();
+  const correct = getImportedCorrectIndex(question, options);
+
+  if (
+    !text.trim() ||
+    options.length < MIN_QUESTION_OPTIONS ||
+    options.length > MAX_QUESTION_OPTIONS ||
+    options.some(option => !option) ||
+    !Number.isInteger(correct) ||
+    correct < 0 ||
+    correct >= options.length
+  ) {
+    return null;
+  }
+
+  return {
+    question: text,
+    options,
+    correct,
+    category,
+    subject: String(question.subject ?? "").trim(),
+    chapter: String(question.chapter ?? question.topic ?? "").trim(),
+    explanation: String(question.explanation ?? "").trim(),
+    type: String(question.type ?? question.questionType ?? question.question_type ?? "").trim()
+  };
+}
+
+
 async function importQuestions() {
 
   if (!db || !currentAdmin) {
@@ -3302,12 +3600,11 @@ async function importQuestions() {
   }
 
 
-  let questions;
+  let importData;
 
   try {
 
-    questions =
-      JSON.parse(raw);
+    importData = JSON.parse(raw);
 
   } catch (error) {
 
@@ -3321,11 +3618,18 @@ async function importQuestions() {
   }
 
 
-  if (!Array.isArray(questions)) {
+  const questions =
+    Array.isArray(importData)
+      ? importData
+      : Array.isArray(importData?.questions)
+        ? importData.questions
+        : null;
+
+  if (!questions) {
 
     showToast(
       "Invalid Format",
-      "JSON must contain an array of questions.",
+      "JSON must be a question array or an object containing a questions array.",
       "error"
     );
 
@@ -3388,49 +3692,29 @@ async function importQuestions() {
 
     let operationCount = 0;
     let importedCount = 0;
+    let skippedCount = 0;
 
 
-    for (
-      const question of questions
-    ) {
+    for (const rawQuestion of questions) {
+      const question = normalizeImportedQuestion(rawQuestion);
 
-      if (
-        !question.question ||
-        !Array.isArray(question.options) ||
-        question.options.length < MIN_QUESTION_OPTIONS ||
-        question.options.length > MAX_QUESTION_OPTIONS
-      ) {
+      if (!question) {
+        skippedCount++;
         continue;
       }
 
-      const correct =
-        Number(question.correct ?? 0);
-
-      if (
-        !Number.isInteger(correct) ||
-        correct < 0 ||
-        correct >= question.options.length
-      ) {
-        continue;
-      }
-
-
-      const category =
-        String(question.category || "General Knowledge").trim();
-
+      const category = question.category;
 
       const data = {
 
         question:
-          String(question.question),
+          question.question,
 
         options:
-          question.options.map(
-            option => String(option)
-          ),
+          question.options,
 
         correct:
-          correct,
+          question.correct,
 
         category,
 
@@ -3444,11 +3728,11 @@ async function importQuestions() {
 
         chapter:
           category === "NCSM"
-            ? String(question.chapter || "").trim()
+            ? question.chapter
             : "",
 
         explanation:
-          String(question.explanation || ""),
+          question.explanation,
 
         updatedAt:
           firebase.firestore.FieldValue.serverTimestamp(),
@@ -3457,6 +3741,10 @@ async function importQuestions() {
           currentAdmin.uid
 
       };
+
+      if (question.type) {
+        data.type = question.type;
+      }
 
 
       const exactKey =
@@ -3531,12 +3819,20 @@ async function importQuestions() {
 
     }
 
+    if (importedCount === 0) {
+      showToast(
+        "No Valid Questions",
+        `No questions were imported. ${skippedCount} question${skippedCount === 1 ? " was" : "s were"} skipped; check that each has question text, 2–${MAX_QUESTION_OPTIONS} options, and a valid answer.`,
+        "error"
+      );
+      return;
+    }
 
     textarea.value = "";
 
     showToast(
       "Import Complete",
-      `${importedCount} questions imported or updated successfully.`,
+      `${importedCount} questions imported or updated; ${skippedCount} invalid question${skippedCount === 1 ? "" : "s"} skipped.`,
       "success"
     );
 
@@ -3567,11 +3863,48 @@ async function importQuestions() {
 
 function exportQuestions() {
 
-  if (!allQuestions.length) {
+  const scope =
+    document.getElementById("exportScope")?.value || "all";
+  let questionsToExport = allQuestions;
+  let exportLabel = "all";
+
+  if (scope === "chapter") {
+    const subject =
+      document.getElementById("exportSubject")?.value || "";
+    const chapter =
+      document.getElementById("exportChapter")?.value || "";
+
+    if (!subject || !chapter) {
+      showToast(
+        "Choose a Chapter",
+        "Select both an NCSM subject and chapter to export.",
+        "error"
+      );
+      return;
+    }
+
+    questionsToExport = allQuestions.filter(question =>
+      question.category === "NCSM" &&
+      question.subject === subject &&
+      question.chapter === chapter
+    );
+    exportLabel = `${subject}-${chapter}`;
+  } else if (scope === "selected") {
+    questionsToExport = allQuestions.filter(question =>
+      selectedQuestionIds.has(question.id)
+    );
+    exportLabel = "selected";
+  }
+
+  if (!questionsToExport.length) {
 
     showToast(
       "Nothing to Export",
-      "There are no questions in the question bank.",
+      scope === "selected"
+        ? "Select one or more questions in the Question Bank first."
+        : scope === "chapter"
+          ? "There are no questions in the selected chapter."
+          : "There are no questions in the question bank.",
       "error"
     );
 
@@ -3580,7 +3913,7 @@ function exportQuestions() {
 
 
   const exportData =
-    allQuestions.map(
+    questionsToExport.map(
       question => {
 
         const data = {
@@ -3603,8 +3936,13 @@ function exportQuestions() {
             question.chapter || "",
 
           explanation:
-            question.explanation || ""
+            question.explanation || "",
+
         };
+
+        if (question.type) {
+          data.type = question.type;
+        }
 
         return data;
 
@@ -3638,8 +3976,13 @@ function exportQuestions() {
 
   link.href = url;
 
+  const safeExportLabel =
+    exportLabel
+      .replace(/[<>:"/\\|?*]+/g, "-")
+      .replace(/\s+/g, "-");
+
   link.download =
-    `mcq-question-bank-${getDateFileName()}.json`;
+    `mcq-question-bank-${safeExportLabel}-${getDateFileName()}.json`;
 
   document.body.appendChild(link);
 
@@ -3652,7 +3995,7 @@ function exportQuestions() {
 
   showToast(
     "Export Complete",
-    "Question bank downloaded successfully.",
+    `${exportData.length} question${exportData.length === 1 ? "" : "s"} downloaded successfully.`,
     "success"
   );
 
@@ -4228,6 +4571,22 @@ function initializeEventListeners() {
       exportQuestions
     );
 
+  }
+
+  const exportScope = document.getElementById("exportScope");
+  if (exportScope) {
+    exportScope.addEventListener(
+      "change",
+      updateExportSelectionControls
+    );
+  }
+
+  const exportSubject = document.getElementById("exportSubject");
+  if (exportSubject) {
+    exportSubject.addEventListener(
+      "change",
+      updateExportChapterOptions
+    );
   }
 
 
@@ -4918,6 +5277,9 @@ document.addEventListener(
 
     populateNCSMSubjects();
     populateNCSMChapters();
+    updateExportChapterOptions();
+    initializeQuestionSerialPreference();
+    updateExportSelectionControls();
 
     initializeQuestionOptionEditor();
 
