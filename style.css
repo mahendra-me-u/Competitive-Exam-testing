@@ -6559,6 +6559,10 @@ body.dashboard-page-active {
   color: var(--app-text);
 }
 
+#quizScreen .quiz-progress-meta .progress {
+  background: var(--app-surface-raised);
+}
+
 #quizScreen .flag-question-btn {
   border-color: var(--app-border);
   background: var(--app-surface-raised);
